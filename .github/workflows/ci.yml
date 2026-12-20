@@ -12,15 +12,21 @@ jobs:
       image: fedora:latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
       - name: Install build dependencies
         run: |
           dnf install -y --setopt=install_weak_deps=False \
-            gcc-c++ meson ninja-build pkgconf-pkg-config \
+            git gcc-c++ meson ninja-build pkgconf-pkg-config \
             gtk4-devel libadwaita-devel glib2-devel \
             desktop-file-utils appstream
+
+      - name: Checkout repository (SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "${GITHUB_REF}"
+          git checkout FETCH_HEAD
 
       - name: Configure and compile (Release + LTO)
         run: |
