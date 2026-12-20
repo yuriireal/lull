@@ -39,6 +39,24 @@
     <display_length compare="ge">360</display_length>
   </requires>
   <content_rating type="oars-1.1"/>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Ready to start</caption>
+      <image>https://raw.githubusercontent.com/yuriireal/lull/main/data/screenshots/ready.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Watching activity</caption>
+      <image>https://raw.githubusercontent.com/yuriireal/lull/main/data/screenshots/active.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Countdown in progress</caption>
+      <image>https://raw.githubusercontent.com/yuriireal/lull/main/data/screenshots/sleeping.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Cancellable warning</caption>
+      <image>https://raw.githubusercontent.com/yuriireal/lull/main/data/screenshots/imminent.png</image>
+    </screenshot>
+  </screenshots>
   <releases>
     <release version="1.0" date="2026-12-20">
       <description>
