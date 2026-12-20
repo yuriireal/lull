@@ -11,19 +11,22 @@ permissions:
 jobs:
   flatpak-release:
     runs-on: ubuntu-latest
-    container:
-      image: bilelmoussaoui/flatpak-github-actions:gnome-51
-      options: --privileged
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install Flatpak and flatpak-builder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
       - name: Build Flatpak bundle
-        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
-        with:
-          bundle: lull.flatpak
-          manifest-path: flatpak/io.github.yuriireal.Lull.json
+        run: |
+          flatpak-builder --user --force-clean --install-deps-from=flathub \
+            --repo=flatpak-repo flatpak-build flatpak/io.github.yuriireal.Lull.json
+          flatpak build-bundle flatpak-repo lull.flatpak io.github.yuriireal.Lull
 
       - name: Create source tarball
         run: |
