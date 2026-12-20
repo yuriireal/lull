@@ -25,6 +25,19 @@
   </developer>
   <url type="homepage">https://github.com/yuriireal/lull</url>
   <url type="bugtracker">https://github.com/yuriireal/lull/issues</url>
+  <url type="vcs-browser">https://github.com/yuriireal/lull</url>
+  <branding>
+    <color type="primary" scheme_preference="light">#f6d3d6</color>
+    <color type="primary" scheme_preference="dark">#5c1b22</color>
+  </branding>
+  <recommends>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </recommends>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="1.0" date="2026-12-20">

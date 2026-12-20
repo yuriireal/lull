@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            gcc-c++ meson ninja-build pkgconf-pkg-config \
+            gtk4-devel libadwaita-devel glib2-devel \
+            desktop-file-utils appstream
+
+      - name: Configure and compile (Release + LTO)
+        run: |
+          meson setup builddir --buildtype=release -Db_lto=true -Dstrip=true
+          meson compile -C builddir
+
+      - name: Run unit tests
+        run: meson test -C builddir --verbose
+
+      - name: Validate GNOME & AppStream metadata
+        run: |
+          desktop-file-validate data/io.github.yuriireal.Lull.desktop
+          appstreamcli validate --no-net data/io.github.yuriireal.Lull.metainfo.xml
+          glib-compile-schemas --strict --dry-run data/

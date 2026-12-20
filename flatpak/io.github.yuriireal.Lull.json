@@ -18,8 +18,7 @@
       "buildsystem": "meson",
       "config-opts": [
         "-Dbuildtype=release",
-        "-Db_lto=true",
-        "-Dstrip=true"
+        "-Db_lto=true"
       ],
       "sources": [
         {

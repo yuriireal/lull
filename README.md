@@ -7,6 +7,7 @@
 <p align="center"><strong>Sleep, shut down, or restart when network and disk activity drops</strong></p>
 
 <p align="center">
+  <a href="https://github.com/yuriireal/lull/actions/workflows/ci.yml"><img src="https://github.com/yuriireal/lull/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/yuriireal/lull/releases"><img src="https://img.shields.io/github/v/release/yuriireal/lull" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg" alt="License: GPL-3.0-or-later"></a>
 </p>
