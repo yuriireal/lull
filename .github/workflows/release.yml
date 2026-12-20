@@ -34,6 +34,16 @@ jobs:
             --repo=flatpak-repo flatpak-build flatpak/io.github.yuriireal.Lull.json
           flatpak build-bundle flatpak-repo lull.flatpak io.github.yuriireal.Lull
 
+      - name: Package prebuilt Linux x86_64 tarball
+        run: |
+          tar -czf "lull-${GITHUB_REF_NAME}-linux-x86_64.tar.gz" \
+            -C flatpak-build/files \
+            bin/lull \
+            share/glib-2.0/schemas \
+            share/applications \
+            share/metainfo \
+            share/icons
+
       - name: Create source tarball
         run: |
           git archive --format=tar.gz \
@@ -42,7 +52,12 @@ jobs:
             HEAD
 
       - name: Generate SHA256SUMS.txt
-        run: sha256sum lull.flatpak "lull-${GITHUB_REF_NAME}.tar.gz" > SHA256SUMS.txt
+        run: |
+          sha256sum \
+            lull.flatpak \
+            "lull-${GITHUB_REF_NAME}-linux-x86_64.tar.gz" \
+            "lull-${GITHUB_REF_NAME}.tar.gz" \
+            > SHA256SUMS.txt
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
