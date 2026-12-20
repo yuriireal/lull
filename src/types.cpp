@@ -1,0 +1,187 @@
+#include "types.hpp"
+
+#include <algorithm>
+#include <cstdio>
+
+namespace lull {
+
+std::string format_speed(double bytes_per_sec) {
+  if (bytes_per_sec < 0.0) {
+    bytes_per_sec = 0.0;
+  }
+
+  // Use 1024-based units consistently with threshold_to_bytes_per_sec() so a
+  // displayed "100.0 KB/s" matches a 100 KB/s threshold.
+  char buf[64];
+  constexpr double kKB = 1024.0;
+  constexpr double kMB = 1024.0 * 1024.0;
+  constexpr double kGB = 1024.0 * 1024.0 * 1024.0;
+
+  if (bytes_per_sec >= kGB) {
+    std::snprintf(buf, sizeof(buf), "%.2f GB/s", bytes_per_sec / kGB);
+  } else if (bytes_per_sec >= kMB) {
+    double mb = bytes_per_sec / kMB;
+    std::snprintf(buf, sizeof(buf), mb >= 100.0 ? "%.0f MB/s" : "%.1f MB/s", mb);
+  } else if (bytes_per_sec >= kKB) {
+    double kb = bytes_per_sec / kKB;
+    std::snprintf(buf, sizeof(buf), kb >= 100.0 ? "%.0f KB/s" : "%.1f KB/s", kb);
+  } else {
+    std::snprintf(buf, sizeof(buf), "%.0f B/s", bytes_per_sec);
+  }
+  return std::string(buf);
+}
+
+std::string format_duration(int total_seconds) {
+  total_seconds = std::max(0, total_seconds);
+  int hours = total_seconds / 3600;
+  int minutes = (total_seconds % 3600) / 60;
+  int seconds = total_seconds % 60;
+
+  char buf[32];
+  if (hours > 0) {
+    std::snprintf(buf, sizeof(buf), "%d:%02d:%02d", hours, minutes, seconds);
+  } else {
+    std::snprintf(buf, sizeof(buf), "%d:%02d", minutes, seconds);
+  }
+  return std::string(buf);
+}
+
+double threshold_to_bytes_per_sec(int value, ThresholdUnit unit) {
+  double clamped = static_cast<double>(std::max(1, value));
+  switch (unit) {
+    case ThresholdUnit::KBps:
+      return clamped * 1024.0;
+    case ThresholdUnit::MBps:
+      return clamped * 1024.0 * 1024.0;
+  }
+  return clamped * 1024.0;
+}
+
+std::string_view action_label(PowerAction action) {
+  switch (action) {
+    case PowerAction::Sleep:
+      return "Sleep";
+    case PowerAction::ShutDown:
+      return "Shut Down";
+    case PowerAction::Restart:
+      return "Restart";
+  }
+  return "Sleep";
+}
+
+std::string_view action_gerund(PowerAction action) {
+  switch (action) {
+    case PowerAction::Sleep:
+      return "Sleeping";
+    case PowerAction::ShutDown:
+      return "Shutting down";
+    case PowerAction::Restart:
+      return "Restarting";
+  }
+  return "Sleeping";
+}
+
+const char* action_to_key(PowerAction action) {
+  switch (action) {
+    case PowerAction::Sleep:
+      return "sleep";
+    case PowerAction::ShutDown:
+      return "shutdown";
+    case PowerAction::Restart:
+      return "restart";
+  }
+  return "sleep";
+}
+
+PowerAction action_from_key(std::string_view key) {
+  if (key == "shutdown") return PowerAction::ShutDown;
+  if (key == "restart") return PowerAction::Restart;
+  return PowerAction::Sleep;
+}
+
+std::string_view direction_label(TrafficDirection dir) {
+  switch (dir) {
+    case TrafficDirection::Download:
+      return "Download";
+    case TrafficDirection::Upload:
+      return "Upload";
+    case TrafficDirection::Both:
+      return "Download & Upload";
+  }
+  return "Download";
+}
+
+const char* direction_to_key(TrafficDirection dir) {
+  switch (dir) {
+    case TrafficDirection::Download:
+      return "download";
+    case TrafficDirection::Upload:
+      return "upload";
+    case TrafficDirection::Both:
+      return "both";
+  }
+  return "download";
+}
+
+TrafficDirection direction_from_key(std::string_view key) {
+  if (key == "upload") return TrafficDirection::Upload;
+  if (key == "both") return TrafficDirection::Both;
+  return TrafficDirection::Download;
+}
+
+std::string_view disk_direction_label(DiskDirection dir) {
+  switch (dir) {
+    case DiskDirection::Both:
+      return "Read & Write";
+    case DiskDirection::Read:
+      return "Read";
+    case DiskDirection::Write:
+      return "Write";
+  }
+  return "Read & Write";
+}
+
+const char* disk_direction_to_key(DiskDirection dir) {
+  switch (dir) {
+    case DiskDirection::Both:
+      return "both";
+    case DiskDirection::Read:
+      return "read";
+    case DiskDirection::Write:
+      return "write";
+  }
+  return "both";
+}
+
+DiskDirection disk_direction_from_key(std::string_view key) {
+  if (key == "read") return DiskDirection::Read;
+  if (key == "write") return DiskDirection::Write;
+  return DiskDirection::Both;
+}
+
+std::string_view unit_label(ThresholdUnit unit) {
+  switch (unit) {
+    case ThresholdUnit::KBps:
+      return "KB/s";
+    case ThresholdUnit::MBps:
+      return "MB/s";
+  }
+  return "KB/s";
+}
+
+const char* unit_to_key(ThresholdUnit unit) {
+  switch (unit) {
+    case ThresholdUnit::KBps:
+      return "kbps";
+    case ThresholdUnit::MBps:
+      return "mbps";
+  }
+  return "kbps";
+}
+
+ThresholdUnit unit_from_key(std::string_view key) {
+  if (key == "mbps") return ThresholdUnit::MBps;
+  return ThresholdUnit::KBps;
+}
+
+}  // namespace lull

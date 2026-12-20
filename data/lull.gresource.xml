@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/io/github/yuriireal/Lull">
+    <file>style.css</file>
+    <file alias="icons/scalable/apps/io.github.yuriireal.Lull.svg">icons/hicolor/scalable/apps/io.github.yuriireal.Lull.svg</file>
+    <file alias="icons/symbolic/apps/io.github.yuriireal.Lull-symbolic.svg">icons/hicolor/symbolic/apps/io.github.yuriireal.Lull-symbolic.svg</file>
+  </gresource>
+</gresources>

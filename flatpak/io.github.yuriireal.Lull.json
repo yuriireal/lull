@@ -1,0 +1,32 @@
+{
+  "id": "io.github.yuriireal.Lull",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "51",
+  "sdk": "org.gnome.Sdk",
+  "command": "lull",
+  "finish-args": [
+    "--share=ipc",
+    "--socket=fallback-x11",
+    "--socket=wayland",
+    "--device=dri",
+    "--share=network",
+    "--system-talk-name=org.freedesktop.login1"
+  ],
+  "modules": [
+    {
+      "name": "lull",
+      "buildsystem": "meson",
+      "config-opts": [
+        "-Dbuildtype=release",
+        "-Db_lto=true",
+        "-Dstrip=true"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": ".."
+        }
+      ]
+    }
+  ]
+}

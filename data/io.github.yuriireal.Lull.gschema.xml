@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="io.github.yuriireal.Lull" path="/io/github/yuriireal/Lull/">
+    <key name="power-action" type="s">
+      <choices>
+        <choice value="sleep"/>
+        <choice value="shutdown"/>
+        <choice value="restart"/>
+      </choices>
+      <default>'sleep'</default>
+      <summary>Power action</summary>
+      <description>The power action to perform when network activity drops below the threshold.</description>
+    </key>
+
+    <key name="traffic-direction" type="s">
+      <choices>
+        <choice value="download"/>
+        <choice value="upload"/>
+        <choice value="both"/>
+      </choices>
+      <default>'download'</default>
+      <summary>Traffic direction</summary>
+      <description>Which network traffic direction to monitor: download, upload, or both.</description>
+    </key>
+
+    <key name="network-interface" type="s">
+      <default>'auto'</default>
+      <summary>Network interface</summary>
+      <description>Specific network interface name to monitor, or 'auto' for all physical interfaces.</description>
+    </key>
+
+    <key name="threshold-value" type="i">
+      <range min="1" max="100000"/>
+      <default>100</default>
+      <summary>Speed threshold value</summary>
+      <description>Network throughput threshold below which the idle countdown starts.</description>
+    </key>
+
+    <key name="threshold-unit" type="s">
+      <choices>
+        <choice value="kbps"/>
+        <choice value="mbps"/>
+      </choices>
+      <default>'kbps'</default>
+      <summary>Speed threshold unit</summary>
+      <description>Unit for the speed threshold: KB/s (kbps) or MB/s (mbps).</description>
+    </key>
+
+    <key name="watch-disk" type="b">
+      <default>false</default>
+      <summary>Watch disk activity</summary>
+      <description>Require both network and disk activity to drop below their thresholds before triggering.</description>
+    </key>
+
+    <key name="disk-direction" type="s">
+      <choices>
+        <choice value="both"/>
+        <choice value="read"/>
+        <choice value="write"/>
+      </choices>
+      <default>'both'</default>
+      <summary>Disk I/O direction</summary>
+      <description>Which disk activity to watch: read, write, or both.</description>
+    </key>
+
+    <key name="disk-device" type="s">
+      <default>'auto'</default>
+      <summary>Disk device</summary>
+      <description>Specific block device name to watch, or 'auto' for all physical disks.</description>
+    </key>
+
+    <key name="disk-threshold-value" type="i">
+      <range min="1" max="100000"/>
+      <default>5</default>
+      <summary>Disk speed threshold value</summary>
+      <description>Disk throughput threshold below which disk activity counts as idle.</description>
+    </key>
+
+    <key name="disk-threshold-unit" type="s">
+      <choices>
+        <choice value="kbps"/>
+        <choice value="mbps"/>
+      </choices>
+      <default>'mbps'</default>
+      <summary>Disk speed threshold unit</summary>
+      <description>Unit for the disk speed threshold: KB/s (kbps) or MB/s (mbps).</description>
+    </key>
+
+    <key name="idle-duration" type="i">
+      <range min="5" max="3600"/>
+      <default>30</default>
+      <summary>Low-activity duration in seconds</summary>
+      <description>How many seconds traffic must stay below the threshold before triggering the warning popup.</description>
+    </key>
+
+    <key name="warning-duration" type="i">
+      <range min="5" max="120"/>
+      <default>15</default>
+      <summary>Warning popup duration in seconds</summary>
+      <description>How many seconds to show the cancellable warning popup before executing the power action.</description>
+    </key>
+
+    <key name="prevent-sleep" type="b">
+      <default>true</default>
+      <summary>Prevent sleep while active</summary>
+      <description>Inhibit automatic system idle and suspend while Lull is active.</description>
+    </key>
+
+    <key name="test-run" type="b">
+      <default>false</default>
+      <summary>Test-run mode</summary>
+      <description>Simulate the power action with a toast notification instead of sleeping, shutting down, or restarting.</description>
+    </key>
+  </schema>
+</schemalist>

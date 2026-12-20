@@ -1,0 +1,164 @@
+#pragma once
+
+#include <fcntl.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <array>
+#include <charconv>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <string_view>
+
+namespace lull::detail {
+
+/// Advances @p sv past leading horizontal whitespace and carriage returns.
+inline void skip_ws(std::string_view& sv) {
+  std::size_t i = 0;
+  while (i < sv.size() && (sv[i] == ' ' || sv[i] == '\t' || sv[i] == '\r')) {
+    ++i;
+  }
+  sv.remove_prefix(i);
+}
+
+/// Returns @p sv with leading horizontal whitespace and trailing whitespace/newlines stripped.
+inline std::string_view trim_sv(std::string_view sv) {
+  std::size_t start = 0;
+  while (start < sv.size() && (sv[start] == ' ' || sv[start] == '\t')) {
+    ++start;
+  }
+  std::size_t end = sv.size();
+  while (end > start && (sv[end - 1] == ' ' || sv[end - 1] == '\t' ||
+                         sv[end - 1] == '\r' || sv[end - 1] == '\n')) {
+    --end;
+  }
+  return sv.substr(start, end - start);
+}
+
+/// Reads the next whitespace-delimited token from @p sv into @p out.
+/// @return false if no token remains.
+inline bool read_token(std::string_view& sv, std::string_view& out) {
+  skip_ws(sv);
+  if (sv.empty()) return false;
+  std::size_t i = 0;
+  while (i < sv.size() && sv[i] != ' ' && sv[i] != '\t' && sv[i] != '\r' &&
+         sv[i] != '\n') {
+    ++i;
+  }
+  out = sv.substr(0, i);
+  sv.remove_prefix(i);
+  return !out.empty();
+}
+
+/// Parses the next unsigned base-10 integer from @p sv without heap allocation.
+/// @return false on end-of-input or non-numeric input; @p sv is unchanged on failure.
+inline bool read_u64(std::string_view& sv, uint64_t& out) {
+  skip_ws(sv);
+  if (sv.empty()) return false;
+  auto res = std::from_chars(sv.data(), sv.data() + sv.size(), out);
+  if (res.ec != std::errc{}) return false;
+  sv.remove_prefix(static_cast<std::size_t>(res.ptr - sv.data()));
+  return true;
+}
+
+/// Persistent read-only FD reader for Linux /proc files.
+/// Reuses one descriptor with pread(fd, ..., 0) so each poll is a single syscall
+/// with zero heap allocations. The returned string_view aliases an internal
+/// buffer and is invalidated by the next read() call or destruction.
+class ProcFileReader {
+ public:
+  ProcFileReader() = default;
+  ~ProcFileReader() { close_fd(); }
+
+  ProcFileReader(const ProcFileReader&) = delete;
+  ProcFileReader& operator=(const ProcFileReader&) = delete;
+
+  /// Reads up to 8191 bytes from @p path starting at offset 0.
+  /// @return View into the internal buffer, or std::nullopt on open/read error.
+  std::optional<std::string_view> read(const std::string& path) {
+    if (fd_ < 0 || path_ != path) {
+      close_fd();
+      fd_ = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
+      if (fd_ < 0) return std::nullopt;
+      path_ = path;
+    }
+
+    // pread at offset 0 rewinds procfs pseudo-files and triggers fresh kernel
+    // counter generation without reopening the descriptor.
+    ssize_t n = ::pread(fd_, buf_.data(), buf_.size() - 1, 0);
+    if (n <= 0) {
+      close_fd();
+      return std::nullopt;
+    }
+    buf_[static_cast<std::size_t>(n)] = '\0';
+    return std::string_view(buf_.data(), static_cast<std::size_t>(n));
+  }
+
+ private:
+  void close_fd() {
+    if (fd_ >= 0) {
+      ::close(fd_);
+      fd_ = -1;
+    }
+  }
+
+  int fd_ = -1;
+  std::string path_;
+  // 8 KB holds ~50+ /proc/net/dev or /proc/diskstats entries in a single read.
+  std::array<char, 8192> buf_{};
+};
+
+/// Fixed-capacity moving-average byte-rate smoother with zero heap allocations.
+/// Converts cumulative monotonic byte counters into a smoothed bytes/sec rate.
+template <std::size_t kMaxWindow = 8>
+class RateSmoother {
+ public:
+  /// @param window Number of samples averaged, clamped to [1, kMaxWindow].
+  explicit RateSmoother(std::size_t window)
+      : window_(std::clamp<std::size_t>(window, 1, kMaxWindow)) {}
+
+  /// Records a cumulative byte count observed after @p elapsed_seconds.
+  /// @return Smoothed bytes/sec, or std::nullopt on the initial baseline sample
+  ///         or when @p elapsed_seconds <= 0.
+  std::optional<double> record(uint64_t current_bytes, double elapsed_seconds) {
+    if (elapsed_seconds <= 0.0) return std::nullopt;
+
+    if (!last_bytes_.has_value()) {
+      last_bytes_ = current_bytes;
+      return std::nullopt;
+    }
+
+    // Guard against counter wrap or interface/device reset producing underflow.
+    uint64_t delta =
+        (current_bytes >= *last_bytes_) ? (current_bytes - *last_bytes_) : 0;
+    last_bytes_ = current_bytes;
+
+    ring_[index_] = static_cast<double>(delta) / elapsed_seconds;
+    index_ = (index_ + 1) % window_;
+    if (count_ < window_) ++count_;
+
+    double sum = 0.0;
+    for (std::size_t i = 0; i < count_; ++i) {
+      sum += ring_[i];
+    }
+    return sum / static_cast<double>(count_);
+  }
+
+  /// Clears baseline and history; call when the watched interface or direction changes.
+  void reset() {
+    last_bytes_.reset();
+    count_ = 0;
+    index_ = 0;
+  }
+
+ private:
+  std::size_t window_;
+  std::optional<uint64_t> last_bytes_;
+  std::array<double, kMaxWindow> ring_{};
+  std::size_t count_ = 0;
+  std::size_t index_ = 0;
+};
+
+}  // namespace lull::detail

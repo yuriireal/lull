@@ -1,0 +1,47 @@
+<p align="center">
+  <img src="data/icons/hicolor/scalable/apps/io.github.yuriireal.Lull.svg" alt="App Icon" width="256" height="256">
+</p>
+
+<h1 align="center">Lull</h1>
+
+<p align="center"><strong>Sleep, shut down, or restart when network and disk activity drops</strong></p>
+
+<p align="center">
+  <a href="https://github.com/yuriireal/lull/releases"><img src="https://img.shields.io/github/v/release/yuriireal/lull" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg" alt="License: GPL-3.0-or-later"></a>
+</p>
+
+A small GNOME utility that sleeps, shuts down, or restarts your PC once network and disk activity drop below a set threshold. Useful for leaving large Steam downloads or file transfers running overnight.
+
+This exists just so I could run downloads without my PC being on all night.
+
+Written in C++20 with GTK4 and Libadwaita.
+
+## Features
+
+- Easy default settings available.
+- Separate thresholds for network and disk, with options to filter by direction.
+- Prevents system suspend while monitoring.
+- Shows a countdown before acting, followed by a cancellable warning dialog.
+- Includes a Test Mode to trial actions without actually suspending or shutting down.
+
+<p align ="center">
+    <img src="data/screenshots/ready.png" alt="Lull window" width="440">
+</p>
+
+## Building
+
+Requires a C++20 compiler, `meson`, `ninja`, `gtk4` (>= 4.10), `libadwaita-1` (>= 1.5), and `gio-2.0`.
+
+```bash
+meson setup builddir --buildtype=release -Db_lto=true -Dstrip=true
+meson compile -C builddir
+./builddir/lull
+```
+
+## Flatpak
+
+```bash
+flatpak-builder --user --install --force-clean --install-deps-from=flathub flatpak-build flatpak/io.github.yuriireal.Lull.json
+flatpak run io.github.yuriireal.Lull
+```
