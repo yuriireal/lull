@@ -67,3 +67,15 @@ jobs:
             lull.flatpak
             lull-*.tar.gz
             SHA256SUMS.txt
+
+  flatpark:
+    needs: flatpak-release
+    runs-on: ubuntu-latest
+    permissions: {}
+    continue-on-error: true
+    steps:
+      - name: Notify FlatPark
+        uses: flatpark/publish-action@v1
+        with:
+          app-id: io.github.yuriireal.Lull
+          tag: ${{ github.ref_name }}
