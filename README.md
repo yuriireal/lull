@@ -12,6 +12,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg" alt="License: GPL-3.0-or-later"></a>
 </p>
 
+<p align="center">
+  <a href="https://flatpark.org/apps/io.github.yuriireal.Lull/"><img src="https://flatpark.org/badges/get-it-on-flatpark.svg" alt="Get it on FlatPark" width="154" height="56"></a>
+</p>
+
 A small GNOME utility that sleeps, shuts down, or restarts your PC once network and disk activity drop below a set threshold. Useful for leaving large Steam downloads or file transfers running overnight.
 
 This exists just so I could run downloads without my PC being on all night.
@@ -29,6 +33,15 @@ Written in C++20 with GTK4 and Libadwaita.
 <p align ="center">
     <img src="data/screenshots/ready.png" alt="Lull window" width="440">
 </p>
+
+## Installation
+
+Install from [FlatPark](https://flatpark.org/apps/io.github.yuriireal.Lull/):
+
+```bash
+flatpak remote-add --if-not-exists --user flatpark https://dl.flatpark.org/flatpark.flatpakrepo
+flatpak install --user flatpark io.github.yuriireal.Lull
+```
 
 ## Building
 
