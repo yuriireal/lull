@@ -108,9 +108,9 @@ void MainWindow::build_ui() {
   g_menu_append(menu, "_Keyboard Shortcuts", "app.shortcuts");
 #endif
   g_menu_append(menu, "_About Lull", "app.about");
-  g_menu_append(menu, "_Quit", "app.quit");
 
   GtkMenuButton* menu_btn = GTK_MENU_BUTTON(gtk_menu_button_new());
+  gtk_menu_button_set_primary(menu_btn, TRUE);
   gtk_menu_button_set_icon_name(menu_btn, "open-menu-symbolic");
   gtk_widget_set_tooltip_text(GTK_WIDGET(menu_btn), "Main Menu");
   gtk_menu_button_set_menu_model(menu_btn, G_MENU_MODEL(menu));
@@ -139,8 +139,14 @@ void MainWindow::build_ui() {
   adw_clamp_set_maximum_size(clamp, 460);
   adw_clamp_set_child(clamp, GTK_WIDGET(content));
 
+  GtkScrolledWindow* scroller = GTK_SCROLLED_WINDOW(gtk_scrolled_window_new());
+  gtk_scrolled_window_set_policy(scroller, GTK_POLICY_NEVER,
+                                 GTK_POLICY_AUTOMATIC);
+  gtk_scrolled_window_set_propagate_natural_height(scroller, TRUE);
+  gtk_scrolled_window_set_child(scroller, GTK_WIDGET(clamp));
+
   toast_overlay_ = ADW_TOAST_OVERLAY(adw_toast_overlay_new());
-  adw_toast_overlay_set_child(toast_overlay_, GTK_WIDGET(clamp));
+  adw_toast_overlay_set_child(toast_overlay_, GTK_WIDGET(scroller));
   adw_toolbar_view_set_content(toolbar_view, GTK_WIDGET(toast_overlay_));
 
   gtk_box_append(content, build_telemetry_card());
@@ -174,6 +180,7 @@ GtkWidget* MainWindow::build_telemetry_card() {
   gtk_widget_set_halign(GTK_WIDGET(telemetry_row), GTK_ALIGN_CENTER);
 
   net_metric_box_ = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5));
+  gtk_widget_set_tooltip_text(GTK_WIDGET(net_metric_box_), "Network activity");
   GtkImage* net_icon = GTK_IMAGE(
       gtk_image_new_from_icon_name("network-transmit-receive-symbolic"));
   gtk_image_set_pixel_size(net_icon, 14);
@@ -182,6 +189,9 @@ GtkWidget* MainWindow::build_telemetry_card() {
 
   speed_label_ = GTK_LABEL(gtk_label_new("0 B/s"));
   gtk_widget_add_css_class(GTK_WIDGET(speed_label_), "speed-sublabel");
+  gtk_accessible_update_property(GTK_ACCESSIBLE(speed_label_),
+                                 GTK_ACCESSIBLE_PROPERTY_LABEL,
+                                 "Network speed", -1);
   gtk_box_append(net_metric_box_, GTK_WIDGET(speed_label_));
   gtk_box_append(telemetry_row, GTK_WIDGET(net_metric_box_));
 
@@ -191,6 +201,7 @@ GtkWidget* MainWindow::build_telemetry_card() {
   gtk_box_append(disk_telemetry_box_, GTK_WIDGET(sep_label));
 
   disk_metric_box_ = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5));
+  gtk_widget_set_tooltip_text(GTK_WIDGET(disk_metric_box_), "Disk activity");
   GtkImage* disk_icon =
       GTK_IMAGE(gtk_image_new_from_icon_name("drive-harddisk-symbolic"));
   gtk_image_set_pixel_size(disk_icon, 14);
@@ -199,6 +210,9 @@ GtkWidget* MainWindow::build_telemetry_card() {
 
   disk_speed_label_ = GTK_LABEL(gtk_label_new("0 B/s"));
   gtk_widget_add_css_class(GTK_WIDGET(disk_speed_label_), "speed-sublabel");
+  gtk_accessible_update_property(GTK_ACCESSIBLE(disk_speed_label_),
+                                 GTK_ACCESSIBLE_PROPERTY_LABEL,
+                                 "Disk speed", -1);
   gtk_box_append(disk_metric_box_, GTK_WIDGET(disk_speed_label_));
   gtk_box_append(disk_telemetry_box_, GTK_WIDGET(disk_metric_box_));
   gtk_box_append(telemetry_row, GTK_WIDGET(disk_telemetry_box_));

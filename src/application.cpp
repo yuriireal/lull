@@ -65,6 +65,7 @@ void LullApplication::on_startup(GApplication* app, gpointer user_data) {
       {"shortcuts", on_shortcuts_action, nullptr, nullptr, nullptr, {}},
 #endif
       {"about", on_about_action, nullptr, nullptr, nullptr, {}},
+      {"close", on_quit_action, nullptr, nullptr, nullptr, {}},
       {"quit", on_quit_action, nullptr, nullptr, nullptr, {}},
       // Invoked by the desktop GNotification "Cancel" button.
       {"cancel-action", on_cancel_action, nullptr, nullptr, nullptr, {}},
@@ -75,6 +76,7 @@ void LullApplication::on_startup(GApplication* app, gpointer user_data) {
   const char* prefs_accels[] = {"<Primary>comma", nullptr};
   const char* toggle_accels[] = {"<Primary>Return", "<Primary>KP_Enter",
                                  nullptr};
+  const char* close_accels[] = {"<Primary>w", nullptr};
   const char* quit_accels[] = {"<Primary>q", nullptr};
   gtk_application_set_accels_for_action(GTK_APPLICATION(app), "app.preferences",
                                         prefs_accels);
@@ -85,6 +87,8 @@ void LullApplication::on_startup(GApplication* app, gpointer user_data) {
   gtk_application_set_accels_for_action(GTK_APPLICATION(app), "app.shortcuts",
                                         shortcuts_accels);
 #endif
+  gtk_application_set_accels_for_action(GTK_APPLICATION(app), "app.close",
+                                        close_accels);
   gtk_application_set_accels_for_action(GTK_APPLICATION(app), "app.quit",
                                         quit_accels);
 }
@@ -182,6 +186,8 @@ void LullApplication::on_shortcuts_action(GSimpleAction* /*action*/,
 
   AdwShortcutsSection* general_sec = adw_shortcuts_section_new("General");
   adw_shortcuts_section_add(
+      general_sec, adw_shortcuts_item_new("Main Menu", "F10"));
+  adw_shortcuts_section_add(
       general_sec,
       adw_shortcuts_item_new_from_action("Preferences", "app.preferences"));
   adw_shortcuts_section_add(
@@ -190,6 +196,9 @@ void LullApplication::on_shortcuts_action(GSimpleAction* /*action*/,
   adw_shortcuts_section_add(
       general_sec, adw_shortcuts_item_new_from_action("Keyboard Shortcuts",
                                                       "app.shortcuts"));
+  adw_shortcuts_section_add(
+      general_sec,
+      adw_shortcuts_item_new_from_action("Close Window", "app.close"));
   adw_shortcuts_section_add(
       general_sec, adw_shortcuts_item_new_from_action("Quit", "app.quit"));
   adw_shortcuts_dialog_add(ADW_SHORTCUTS_DIALOG(dialog), general_sec);
@@ -209,6 +218,8 @@ void LullApplication::on_about_action(GSimpleAction* /*action*/,
   adw_about_dialog_set_application_icon(ADW_ABOUT_DIALOG(about), kAppId);
   adw_about_dialog_set_developer_name(ADW_ABOUT_DIALOG(about),
                                       "Yuri Fortaliza");
+  adw_about_dialog_set_copyright(ADW_ABOUT_DIALOG(about),
+                                 "© 2026 Yuri Fortaliza");
   adw_about_dialog_set_version(ADW_ABOUT_DIALOG(about), LULL_VERSION);
   adw_about_dialog_set_comments(
       ADW_ABOUT_DIALOG(about),
