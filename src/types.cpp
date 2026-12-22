@@ -228,13 +228,13 @@ const char* capability_warning_format(PowerCapability cap) {
     case PowerCapability::Yes:
       return nullptr;
     case PowerCapability::Challenge:
-      return N_("%s may require authentication while unattended");
+      return N_("%s may need authentication");
     case PowerCapability::No:
-      return N_("%s is blocked by system policy or an active inhibitor");
+      return N_("%s blocked by system policy");
     case PowerCapability::NotAvailable:
-      return N_("%s is not supported on this system");
+      return N_("%s is not supported");
     case PowerCapability::Error:
-      return N_("Unable to verify %s availability");
+      return N_("Could not check %s support");
   }
   return nullptr;
 }
