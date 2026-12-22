@@ -389,20 +389,23 @@ void MainWindow::refresh_settings_display() {
     ring_->queue_draw();
   }
 
+  g_autofree gchar* duration_str =
+      (cached_.idle_duration_sec >= 60 && cached_.idle_duration_sec % 60 == 0)
+          ? g_strdup_printf(_("%d min"), cached_.idle_duration_sec / 60)
+          : g_strdup_printf(_("%ds"), cached_.idle_duration_sec);
+
   std::string rule_subtitle;
   if (cached_.watch_disk) {
     g_autofree gchar* formatted = g_strdup_printf(
-        _("Net < %d %s · Disk < %d %s · %ds"), cached_.threshold_value,
+        _("Below %d %s net, %d %s disk for %s"), cached_.threshold_value,
         _(unit_label(cached_.threshold_unit).data()),
         cached_.disk_threshold_value,
-        _(unit_label(cached_.disk_threshold_unit).data()),
-        cached_.idle_duration_sec);
+        _(unit_label(cached_.disk_threshold_unit).data()), duration_str);
     rule_subtitle = formatted != nullptr ? formatted : "";
   } else {
     g_autofree gchar* formatted = g_strdup_printf(
-        _("Below %d %s for %ds"), cached_.threshold_value,
-        _(unit_label(cached_.threshold_unit).data()),
-        cached_.idle_duration_sec);
+        _("Below %d %s for %s"), cached_.threshold_value,
+        _(unit_label(cached_.threshold_unit).data()), duration_str);
     rule_subtitle = formatted != nullptr ? formatted : "";
   }
   adw_action_row_set_subtitle(rule_row_, rule_subtitle.c_str());
