@@ -160,7 +160,7 @@ void NotificationManager::send_warning(PowerAction action,
 }
 
 void NotificationManager::withdraw_warning() {
-  if (app_ != nullptr) {
+  if (app_ != nullptr && g_application_get_is_registered(G_APPLICATION(app_))) {
     g_application_withdraw_notification(G_APPLICATION(app_), kNotificationId);
   }
   if (fdo_notif_id_ != 0 && session_bus_ != nullptr) {
