@@ -46,6 +46,15 @@ enum class MonitorState {
   Triggered,
 };
 
+/// Availability reported by org.freedesktop.login1.Manager.Can* methods.
+enum class PowerCapability {
+  Yes,
+  Challenge,
+  No,
+  NotAvailable,
+  Error,
+};
+
 /// Formats a byte rate using binary (1024-based) IEC units (B/s, KB/s, MB/s, GB/s).
 /// Negative inputs are clamped to 0 B/s.
 std::string format_speed(double bytes_per_sec);
@@ -95,5 +104,11 @@ const char* unit_to_key(ThresholdUnit unit);
 
 /// Parses a GSettings choice string, falling back to ThresholdUnit::KBps.
 ThresholdUnit unit_from_key(std::string_view key);
+
+/// Parses a systemd-logind Can* reply ("yes", "challenge", "no", "na").
+PowerCapability capability_from_logind(std::string_view reply);
+
+/// Returns an empty string for Yes, or a concise warning message otherwise.
+std::string capability_warning_message(PowerAction action, PowerCapability cap);
 
 }  // namespace lull

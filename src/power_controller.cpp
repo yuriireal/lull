@@ -20,10 +20,87 @@ const char* logind_method_name(PowerAction action) {
   return "Suspend";
 }
 
+const char* logind_can_method_name(PowerAction action) {
+  switch (action) {
+    case PowerAction::Sleep:
+      return "CanSuspend";
+    case PowerAction::ShutDown:
+      return "CanPowerOff";
+    case PowerAction::Restart:
+      return "CanReboot";
+  }
+  return "CanSuspend";
+}
+
 struct AsyncContext {
   PowerAction action;
   PowerController::Callback callback;
 };
+
+struct CapabilityContext {
+  PowerAction action;
+  PowerController::CapabilityCallback callback;
+};
+
+void on_can_call_finished(GObject* source_object,
+                          GAsyncResult* res,
+                          gpointer user_data) {
+  std::unique_ptr<CapabilityContext> ctx(
+      static_cast<CapabilityContext*>(user_data));
+  auto* proxy = G_DBUS_PROXY(source_object);
+
+  GError* err = nullptr;
+  GVariant* reply = g_dbus_proxy_call_finish(proxy, res, &err);
+
+  CapabilityResult result;
+  if (err != nullptr || reply == nullptr) {
+    result.capability = PowerCapability::Error;
+    result.message = "Unable to reach systemd-logind";
+    if (err != nullptr) {
+      g_error_free(err);
+    }
+  } else {
+    const gchar* reply_str = nullptr;
+    g_variant_get(reply, "(&s)", &reply_str);
+    result.capability =
+        capability_from_logind(reply_str != nullptr ? reply_str : "");
+    result.message =
+        capability_warning_message(ctx->action, result.capability);
+    g_variant_unref(reply);
+  }
+
+  if (ctx->callback) {
+    ctx->callback(result);
+  }
+  g_object_unref(proxy);
+}
+
+void on_can_proxy_ready(GObject* /*source_object*/,
+                        GAsyncResult* res,
+                        gpointer user_data) {
+  std::unique_ptr<CapabilityContext> ctx(
+      static_cast<CapabilityContext*>(user_data));
+
+  GError* err = nullptr;
+  GDBusProxy* proxy = g_dbus_proxy_new_for_bus_finish(res, &err);
+  if (err != nullptr || proxy == nullptr) {
+    if (err != nullptr) {
+      g_error_free(err);
+    }
+    if (ctx->callback) {
+      ctx->callback(CapabilityResult{
+          .capability = PowerCapability::Error,
+          .message = "Unable to reach systemd-logind",
+      });
+    }
+    return;
+  }
+
+  const PowerAction action = ctx->action;
+  g_dbus_proxy_call(proxy, logind_can_method_name(action), nullptr,
+                    G_DBUS_CALL_FLAGS_NONE, -1, nullptr, on_can_call_finished,
+                    ctx.release());
+}
 
 void on_dbus_call_finished(GObject* source_object,
                            GAsyncResult* res,
@@ -108,6 +185,15 @@ void PowerController::execute(PowerAction action,
                            "org.freedesktop.login1", "/org/freedesktop/login1",
                            "org.freedesktop.login1.Manager", nullptr,
                            on_proxy_ready, ctx);
+}
+
+void PowerController::check_capability(PowerAction action,
+                                       CapabilityCallback callback) const {
+  auto* ctx = new CapabilityContext{action, std::move(callback)};
+  g_dbus_proxy_new_for_bus(G_BUS_TYPE_SYSTEM, G_DBUS_PROXY_FLAGS_NONE, nullptr,
+                           "org.freedesktop.login1", "/org/freedesktop/login1",
+                           "org.freedesktop.login1.Manager", nullptr,
+                           on_can_proxy_ready, ctx);
 }
 
 }  // namespace lull

@@ -53,7 +53,9 @@ class MainWindow {
   void reload_cached_settings();
   void update_action_icon();
   void update_ui_for_state(double current_speed_bps, double current_disk_bps);
-  void show_toast(const std::string& message);
+  void show_toast(const std::string& message, guint timeout_sec = 3);
+  void check_action_compatibility(PowerAction action,
+                                  bool acquire_inhibit_after);
 
   void acquire_sleep_inhibit();
   void release_sleep_inhibit();
@@ -160,6 +162,10 @@ class MainWindow {
   bool allow_close_ = false;
   // Prevents external GSettings updates to action_row_ from writing back.
   bool updating_action_row_ = false;
+  // Delays acquiring our own sleep inhibitor until a pre-flight Can* check
+  // completes so Lull's own inhibitor does not trigger a false "challenge".
+  bool checking_capability_ = false;
+  uint64_t capability_check_seq_ = 0;
 
   guint inhibit_cookie_ = 0;
   guint fdo_notif_id_ = 0;

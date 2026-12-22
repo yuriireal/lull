@@ -184,4 +184,30 @@ ThresholdUnit unit_from_key(std::string_view key) {
   return ThresholdUnit::KBps;
 }
 
+PowerCapability capability_from_logind(std::string_view reply) {
+  if (reply == "yes") return PowerCapability::Yes;
+  if (reply == "challenge") return PowerCapability::Challenge;
+  if (reply == "no") return PowerCapability::No;
+  if (reply == "na") return PowerCapability::NotAvailable;
+  return PowerCapability::Error;
+}
+
+std::string capability_warning_message(PowerAction action,
+                                       PowerCapability cap) {
+  const std::string label(action_label(action));
+  switch (cap) {
+    case PowerCapability::Yes:
+      return "";
+    case PowerCapability::Challenge:
+      return label + " may require authentication while unattended";
+    case PowerCapability::No:
+      return label + " is blocked by system policy or an active inhibitor";
+    case PowerCapability::NotAvailable:
+      return label + " is not supported on this system";
+    case PowerCapability::Error:
+      return "Unable to verify " + label + " availability";
+  }
+  return "";
+}
+
 }  // namespace lull

@@ -42,6 +42,33 @@ void test_formatting() {
   check(approx_eq(lull::threshold_to_bytes_per_sec(2, lull::ThresholdUnit::MBps),
                   2.0 * 1024.0 * 1024.0),
         "threshold MB/s");
+
+  check(lull::capability_from_logind("yes") == lull::PowerCapability::Yes,
+        "capability yes");
+  check(lull::capability_from_logind("challenge") ==
+            lull::PowerCapability::Challenge,
+        "capability challenge");
+  check(lull::capability_from_logind("no") == lull::PowerCapability::No,
+        "capability no");
+  check(lull::capability_from_logind("na") ==
+            lull::PowerCapability::NotAvailable,
+        "capability na");
+  check(lull::capability_from_logind("unexpected") ==
+            lull::PowerCapability::Error,
+        "capability unknown");
+
+  check(lull::capability_warning_message(lull::PowerAction::Sleep,
+                                         lull::PowerCapability::Yes)
+            .empty(),
+        "capability warning empty for yes");
+  check(!lull::capability_warning_message(lull::PowerAction::ShutDown,
+                                          lull::PowerCapability::Challenge)
+             .empty(),
+        "capability warning non-empty for challenge");
+  check(!lull::capability_warning_message(lull::PowerAction::Sleep,
+                                          lull::PowerCapability::NotAvailable)
+             .empty(),
+        "capability warning non-empty for na");
 }
 
 void test_proc_net_dev_parsing() {

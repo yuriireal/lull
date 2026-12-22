@@ -337,7 +337,7 @@ void MainWindow::reload_cached_settings() {
 }
 
 void MainWindow::acquire_sleep_inhibit() {
-  if (!cached_.prevent_sleep) {
+  if (!cached_.prevent_sleep || checking_capability_) {
     return;
   }
   if (inhibit_cookie_ == 0 && app_ != nullptr) {
@@ -500,10 +500,44 @@ void MainWindow::update_ui_for_state(double current_speed_bps,
   last_visual_state_ = st;
 }
 
-void MainWindow::show_toast(const std::string& message) {
+void MainWindow::show_toast(const std::string& message, guint timeout_sec) {
   AdwToast* toast = adw_toast_new(message.c_str());
-  adw_toast_set_timeout(toast, 3);
+  adw_toast_set_timeout(toast, timeout_sec);
   adw_toast_overlay_add_toast(toast_overlay_, toast);
+}
+
+void MainWindow::check_action_compatibility(PowerAction action,
+                                            bool acquire_inhibit_after) {
+  const uint64_t seq = ++capability_check_seq_;
+  if (cached_.test_run) {
+    checking_capability_ = false;
+    if (acquire_inhibit_after && is_armed()) {
+      acquire_sleep_inhibit();
+    }
+    return;
+  }
+
+  if (acquire_inhibit_after) {
+    checking_capability_ = true;
+  }
+
+  std::weak_ptr<bool> guard = alive_;
+  power_controller_.check_capability(
+      action, [this, guard, seq, acquire_inhibit_after](
+                  const CapabilityResult& res) {
+        if (guard.expired() || seq != capability_check_seq_) {
+          return;
+        }
+        if (acquire_inhibit_after) {
+          checking_capability_ = false;
+        }
+        if (res.capability != PowerCapability::Yes && !res.message.empty()) {
+          show_toast(res.message, 5);
+        }
+        if (acquire_inhibit_after && is_armed()) {
+          acquire_sleep_inhibit();
+        }
+      });
 }
 
 void MainWindow::show_quit_confirmation() {
@@ -939,9 +973,13 @@ void MainWindow::on_toggle_clicked(GtkButton* /*button*/, gpointer user_data) {
   if (self->state_machine_.state() == MonitorState::Disarmed) {
     self->ensure_timer_running();
     self->state_machine_.arm();
-    self->acquire_sleep_inhibit();
+    // Run the pre-flight logind check before acquiring our own sleep inhibitor
+    // so Lull's inhibitor doesn't cause CanSuspend to report "challenge".
+    self->check_action_compatibility(self->cached_.power_action, true);
     self->update_ui_for_state(self->last_speed_bps_, self->last_disk_bps_);
   } else {
+    ++self->capability_check_seq_;
+    self->checking_capability_ = false;
     self->state_machine_.disarm();
     self->release_sleep_inhibit();
     self->close_warning_popup();
@@ -958,7 +996,11 @@ void MainWindow::on_action_selected(GObject* obj,
     return;
   }
   guint idx = adw_combo_row_get_selected(ADW_COMBO_ROW(obj));
-  self->settings_.set_power_action(static_cast<PowerAction>(idx));
+  const auto action = static_cast<PowerAction>(idx);
+  self->settings_.set_power_action(action);
+  if (!self->is_armed()) {
+    self->check_action_compatibility(action, false);
+  }
 }
 
 void MainWindow::on_rule_row_activated(AdwActionRow* /*row*/,
