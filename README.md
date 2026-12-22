@@ -72,3 +72,7 @@ meson compile -C builddir
 flatpak-builder --user --install --force-clean --install-deps-from=flathub flatpak-build flatpak/io.github.yuriireal.Lull.json
 flatpak run io.github.yuriireal.Lull
 ```
+
+## Code of Conduct
+
+Lull follows the [GNOME Code of Conduct](https://conduct.gnome.org/). See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for details.
