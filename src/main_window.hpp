@@ -34,6 +34,9 @@ class MainWindow {
   /// Preferences is already visible).
   void open_preferences();
 
+  /// Arms monitoring when disarmed, or disarms/cancels when active.
+  void toggle_monitoring();
+
   /// Cancels an active warning countdown, closes the popup/notification, and
   /// disarms monitoring. Safe to call from desktop notification actions.
   void cancel_active_warning();

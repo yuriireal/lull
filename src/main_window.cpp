@@ -91,6 +91,7 @@ void MainWindow::build_ui() {
                    this);
 
   nav_view_ = ADW_NAVIGATION_VIEW(adw_navigation_view_new());
+  adw_navigation_view_set_pop_on_escape(nav_view_, TRUE);
   adw_application_window_set_content(window_, GTK_WIDGET(nav_view_));
 
   // --- Main Navigation Page ---
@@ -103,6 +104,9 @@ void MainWindow::build_ui() {
 
   GMenu* menu = g_menu_new();
   g_menu_append(menu, "_Preferences", "app.preferences");
+#if ADW_CHECK_VERSION(1, 8, 0)
+  g_menu_append(menu, "_Keyboard Shortcuts", "app.shortcuts");
+#endif
   g_menu_append(menu, "_About Lull", "app.about");
   g_menu_append(menu, "_Quit", "app.quit");
 
@@ -994,24 +998,28 @@ gboolean MainWindow::on_close_request(GtkWindow* /*window*/,
   return TRUE;  // Block immediate close until user confirms
 }
 
-void MainWindow::on_toggle_clicked(GtkButton* /*button*/, gpointer user_data) {
-  auto* self = static_cast<MainWindow*>(user_data);
-  if (self->state_machine_.state() == MonitorState::Disarmed) {
-    self->ensure_timer_running();
-    self->state_machine_.arm();
+void MainWindow::toggle_monitoring() {
+  if (state_machine_.state() == MonitorState::Disarmed) {
+    ensure_timer_running();
+    state_machine_.arm();
     // Run the pre-flight logind check before acquiring our own sleep inhibitor
     // so Lull's inhibitor doesn't cause CanSuspend to report "challenge".
-    self->check_action_compatibility(self->cached_.power_action, true);
-    self->update_ui_for_state(self->last_speed_bps_, self->last_disk_bps_);
+    check_action_compatibility(cached_.power_action, true);
+    update_ui_for_state(last_speed_bps_, last_disk_bps_);
   } else {
-    ++self->capability_check_seq_;
-    self->checking_capability_ = false;
-    self->state_machine_.disarm();
-    self->release_sleep_inhibit();
-    self->close_warning_popup();
-    self->withdraw_warning_notification();
-    self->update_ui_for_state(self->last_speed_bps_, self->last_disk_bps_);
+    ++capability_check_seq_;
+    checking_capability_ = false;
+    state_machine_.disarm();
+    release_sleep_inhibit();
+    close_warning_popup();
+    withdraw_warning_notification();
+    update_ui_for_state(last_speed_bps_, last_disk_bps_);
   }
+}
+
+void MainWindow::on_toggle_clicked(GtkButton* /*button*/, gpointer user_data) {
+  auto* self = static_cast<MainWindow*>(user_data);
+  self->toggle_monitoring();
 }
 
 void MainWindow::on_action_selected(GObject* obj,

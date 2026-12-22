@@ -39,6 +39,11 @@ void LullApplication::on_startup(GApplication* app, gpointer user_data) {
 
   const GActionEntry actions[] = {
       {"preferences", on_preferences_action, nullptr, nullptr, nullptr, {}},
+      {"toggle-monitoring", on_toggle_monitoring_action, nullptr, nullptr,
+       nullptr, {}},
+#if ADW_CHECK_VERSION(1, 8, 0)
+      {"shortcuts", on_shortcuts_action, nullptr, nullptr, nullptr, {}},
+#endif
       {"about", on_about_action, nullptr, nullptr, nullptr, {}},
       {"quit", on_quit_action, nullptr, nullptr, nullptr, {}},
       // Invoked by the desktop GNotification "Cancel" button.
@@ -48,9 +53,18 @@ void LullApplication::on_startup(GApplication* app, gpointer user_data) {
                                   G_N_ELEMENTS(actions), self);
 
   const char* prefs_accels[] = {"<Primary>comma", nullptr};
+  const char* toggle_accels[] = {"<Primary>Return", "<Primary>KP_Enter",
+                                 nullptr};
   const char* quit_accels[] = {"<Primary>q", nullptr};
   gtk_application_set_accels_for_action(GTK_APPLICATION(app), "app.preferences",
                                         prefs_accels);
+  gtk_application_set_accels_for_action(GTK_APPLICATION(app),
+                                        "app.toggle-monitoring", toggle_accels);
+#if ADW_CHECK_VERSION(1, 8, 0)
+  const char* shortcuts_accels[] = {"<Primary>question", nullptr};
+  gtk_application_set_accels_for_action(GTK_APPLICATION(app), "app.shortcuts",
+                                        shortcuts_accels);
+#endif
   gtk_application_set_accels_for_action(GTK_APPLICATION(app), "app.quit",
                                         quit_accels);
 }
@@ -72,6 +86,49 @@ void LullApplication::on_preferences_action(GSimpleAction* /*action*/,
     self->main_window_->open_preferences();
   }
 }
+
+void LullApplication::on_toggle_monitoring_action(GSimpleAction* /*action*/,
+                                                  GVariant* /*parameter*/,
+                                                  gpointer user_data) {
+  auto* self = static_cast<LullApplication*>(user_data);
+  if (self->main_window_) {
+    self->main_window_->toggle_monitoring();
+  }
+}
+
+#if ADW_CHECK_VERSION(1, 8, 0)
+void LullApplication::on_shortcuts_action(GSimpleAction* /*action*/,
+                                          GVariant* /*parameter*/,
+                                          gpointer user_data) {
+  auto* self = static_cast<LullApplication*>(user_data);
+  AdwDialog* dialog = adw_shortcuts_dialog_new();
+
+  AdwShortcutsSection* monitor_sec = adw_shortcuts_section_new("Monitoring");
+  adw_shortcuts_section_add(
+      monitor_sec,
+      adw_shortcuts_item_new_from_action("Start / Stop Monitoring",
+                                         "app.toggle-monitoring"));
+  adw_shortcuts_dialog_add(ADW_SHORTCUTS_DIALOG(dialog), monitor_sec);
+
+  AdwShortcutsSection* general_sec = adw_shortcuts_section_new("General");
+  adw_shortcuts_section_add(
+      general_sec,
+      adw_shortcuts_item_new_from_action("Preferences", "app.preferences"));
+  adw_shortcuts_section_add(
+      general_sec,
+      adw_shortcuts_item_new("Back from Preferences", "Escape"));
+  adw_shortcuts_section_add(
+      general_sec, adw_shortcuts_item_new_from_action("Keyboard Shortcuts",
+                                                      "app.shortcuts"));
+  adw_shortcuts_section_add(
+      general_sec, adw_shortcuts_item_new_from_action("Quit", "app.quit"));
+  adw_shortcuts_dialog_add(ADW_SHORTCUTS_DIALOG(dialog), general_sec);
+
+  GtkWidget* parent =
+      self->main_window_ ? GTK_WIDGET(self->main_window_->widget()) : nullptr;
+  adw_dialog_present(dialog, parent);
+}
+#endif
 
 void LullApplication::on_about_action(GSimpleAction* /*action*/,
                                       GVariant* /*parameter*/,

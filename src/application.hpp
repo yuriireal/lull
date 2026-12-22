@@ -27,6 +27,14 @@ class LullApplication {
   static void on_preferences_action(GSimpleAction* action,
                                     GVariant* parameter,
                                     gpointer user_data);
+  static void on_toggle_monitoring_action(GSimpleAction* action,
+                                          GVariant* parameter,
+                                          gpointer user_data);
+#if ADW_CHECK_VERSION(1, 8, 0)
+  static void on_shortcuts_action(GSimpleAction* action,
+                                  GVariant* parameter,
+                                  gpointer user_data);
+#endif
   static void on_about_action(GSimpleAction* action,
                               GVariant* parameter,
                               gpointer user_data);
