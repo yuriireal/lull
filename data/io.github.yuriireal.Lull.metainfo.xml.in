@@ -42,20 +42,28 @@
   <content_rating type="oars-1.1"/>
   <screenshots>
     <screenshot type="default">
-      <caption>Ready to start</caption>
-      <image>https://raw.githubusercontent.com/yuriireal/lull/v1.0/data/screenshots/ready.png</image>
+      <caption>Ready with live network and disk activity</caption>
+      <image>https://raw.githubusercontent.com/yuriireal/lull/v1.1/data/screenshots/ready.png</image>
     </screenshot>
     <screenshot>
-      <caption>Watching activity</caption>
-      <image>https://raw.githubusercontent.com/yuriireal/lull/v1.0/data/screenshots/active.png</image>
+      <caption>Monitoring active network and disk transfers</caption>
+      <image>https://raw.githubusercontent.com/yuriireal/lull/v1.1/data/screenshots/active.png</image>
     </screenshot>
     <screenshot>
-      <caption>Countdown in progress</caption>
-      <image>https://raw.githubusercontent.com/yuriireal/lull/v1.0/data/screenshots/sleeping.png</image>
+      <caption>Highlighting active network while disk is idle</caption>
+      <image>https://raw.githubusercontent.com/yuriireal/lull/v1.1/data/screenshots/active-mixed.png</image>
     </screenshot>
     <screenshot>
-      <caption>Cancellable warning</caption>
-      <image>https://raw.githubusercontent.com/yuriireal/lull/v1.0/data/screenshots/imminent.png</image>
+      <caption>Countdown in progress once activity drops</caption>
+      <image>https://raw.githubusercontent.com/yuriireal/lull/v1.1/data/screenshots/countdown.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Network-only monitoring mode</caption>
+      <image>https://raw.githubusercontent.com/yuriireal/lull/v1.1/data/screenshots/network-only.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Ready to start when idle</caption>
+      <image>https://raw.githubusercontent.com/yuriireal/lull/v1.1/data/screenshots/ready-idle.png</image>
     </screenshot>
   </screenshots>
   <releases>
