@@ -1,4 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "application.hpp"
+
+#include <glib/gi18n.h>
 
 #include <cstdio>
 
@@ -9,13 +13,13 @@ LullApplication::LullApplication() {
 
   const GOptionEntry cli_options[] = {
       {"start", 's', G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE, nullptr,
-       "Start monitoring immediately on launch", nullptr},
+       N_("Start monitoring immediately on launch"), nullptr},
       {"action", 'a', G_OPTION_FLAG_NONE, G_OPTION_ARG_STRING, nullptr,
-       "Set power action (sleep, shutdown, restart)", "ACTION"},
+       N_("Set power action (sleep, shutdown, restart)"), "ACTION"},
       {"test-mode", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE, nullptr,
-       "Enable Test Mode on launch", nullptr},
+       N_("Enable Test Mode on launch"), nullptr},
       {"version", 'v', G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE, nullptr,
-       "Print version and exit", nullptr},
+       N_("Print version and exit"), nullptr},
       {nullptr, 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE, nullptr, nullptr,
        nullptr},
   };
@@ -177,30 +181,31 @@ void LullApplication::on_shortcuts_action(GSimpleAction* /*action*/,
   auto* self = static_cast<LullApplication*>(user_data);
   AdwDialog* dialog = adw_shortcuts_dialog_new();
 
-  AdwShortcutsSection* monitor_sec = adw_shortcuts_section_new("Monitoring");
+  AdwShortcutsSection* monitor_sec =
+      adw_shortcuts_section_new(_("Monitoring"));
   adw_shortcuts_section_add(
       monitor_sec,
-      adw_shortcuts_item_new_from_action("Start / Stop Monitoring",
+      adw_shortcuts_item_new_from_action(_("Start / Stop Monitoring"),
                                          "app.toggle-monitoring"));
   adw_shortcuts_dialog_add(ADW_SHORTCUTS_DIALOG(dialog), monitor_sec);
 
-  AdwShortcutsSection* general_sec = adw_shortcuts_section_new("General");
+  AdwShortcutsSection* general_sec = adw_shortcuts_section_new(_("General"));
   adw_shortcuts_section_add(
-      general_sec, adw_shortcuts_item_new("Main Menu", "F10"));
-  adw_shortcuts_section_add(
-      general_sec,
-      adw_shortcuts_item_new_from_action("Preferences", "app.preferences"));
+      general_sec, adw_shortcuts_item_new(_("Main Menu"), "F10"));
   adw_shortcuts_section_add(
       general_sec,
-      adw_shortcuts_item_new("Back from Preferences", "Escape"));
+      adw_shortcuts_item_new_from_action(_("Preferences"), "app.preferences"));
   adw_shortcuts_section_add(
-      general_sec, adw_shortcuts_item_new_from_action("Keyboard Shortcuts",
+      general_sec,
+      adw_shortcuts_item_new(_("Back from Preferences"), "Escape"));
+  adw_shortcuts_section_add(
+      general_sec, adw_shortcuts_item_new_from_action(_("Keyboard Shortcuts"),
                                                       "app.shortcuts"));
   adw_shortcuts_section_add(
       general_sec,
-      adw_shortcuts_item_new_from_action("Close Window", "app.close"));
+      adw_shortcuts_item_new_from_action(_("Close Window"), "app.close"));
   adw_shortcuts_section_add(
-      general_sec, adw_shortcuts_item_new_from_action("Quit", "app.quit"));
+      general_sec, adw_shortcuts_item_new_from_action(_("Quit"), "app.quit"));
   adw_shortcuts_dialog_add(ADW_SHORTCUTS_DIALOG(dialog), general_sec);
 
   GtkWidget* parent =
@@ -223,8 +228,8 @@ void LullApplication::on_about_action(GSimpleAction* /*action*/,
   adw_about_dialog_set_version(ADW_ABOUT_DIALOG(about), LULL_VERSION);
   adw_about_dialog_set_comments(
       ADW_ABOUT_DIALOG(about),
-      "Sleep, shut down, or restart when network and disk activity drop below "
-      "a threshold.");
+      _("Sleep, shut down, or restart when network and disk activity drop below "
+        "a threshold."));
   adw_about_dialog_set_license_type(ADW_ABOUT_DIALOG(about),
                                     GTK_LICENSE_GPL_3_0);
   adw_about_dialog_set_website(ADW_ABOUT_DIALOG(about),

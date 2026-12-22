@@ -14,13 +14,20 @@ gnome.compile_schemas(
   depend_files: files('io.github.yuriireal.Lull.gschema.xml'),
 )
 
-install_data(
-  'io.github.yuriireal.Lull.desktop',
+desktop_file = i18n.merge_file(
+  input: 'io.github.yuriireal.Lull.desktop.in',
+  output: 'io.github.yuriireal.Lull.desktop',
+  type: 'desktop',
+  po_dir: '../po',
+  install: true,
   install_dir: get_option('datadir') / 'applications',
 )
 
-install_data(
-  'io.github.yuriireal.Lull.metainfo.xml',
+metainfo_file = i18n.merge_file(
+  input: 'io.github.yuriireal.Lull.metainfo.xml.in',
+  output: 'io.github.yuriireal.Lull.metainfo.xml',
+  po_dir: '../po',
+  install: true,
   install_dir: get_option('datadir') / 'metainfo',
 )
 

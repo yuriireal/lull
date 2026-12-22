@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "disk_monitor.hpp"
 #include "idle_state_machine.hpp"
 #include "network_monitor.hpp"

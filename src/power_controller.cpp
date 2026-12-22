@@ -1,6 +1,9 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "power_controller.hpp"
 
 #include <gio/gio.h>
+#include <glib/gi18n.h>
 
 #include <memory>
 
@@ -55,7 +58,7 @@ void on_can_call_finished(GObject* source_object,
   CapabilityResult result;
   if (err != nullptr || reply == nullptr) {
     result.capability = PowerCapability::Error;
-    result.message = "Unable to reach systemd-logind";
+    result.message = _("Unable to reach systemd-logind");
     if (err != nullptr) {
       g_error_free(err);
     }
@@ -64,8 +67,31 @@ void on_can_call_finished(GObject* source_object,
     g_variant_get(reply, "(&s)", &reply_str);
     result.capability =
         capability_from_logind(reply_str != nullptr ? reply_str : "");
-    result.message =
-        capability_warning_message(ctx->action, result.capability);
+    if (result.capability != PowerCapability::Yes) {
+      const char* label = _(action_label(ctx->action).data());
+      g_autofree gchar* formatted = nullptr;
+      switch (result.capability) {
+        case PowerCapability::Challenge:
+          formatted = g_strdup_printf(
+              _("%s may require authentication while unattended"), label);
+          break;
+        case PowerCapability::No:
+          formatted = g_strdup_printf(
+              _("%s is blocked by system policy or an active inhibitor"),
+              label);
+          break;
+        case PowerCapability::NotAvailable:
+          formatted =
+              g_strdup_printf(_("%s is not supported on this system"), label);
+          break;
+        case PowerCapability::Error:
+        case PowerCapability::Yes:
+          formatted =
+              g_strdup_printf(_("Unable to verify %s availability"), label);
+          break;
+      }
+      result.message = formatted != nullptr ? formatted : "";
+    }
     g_variant_unref(reply);
   }
 
@@ -90,7 +116,7 @@ void on_can_proxy_ready(GObject* /*source_object*/,
     if (ctx->callback) {
       ctx->callback(CapabilityResult{
           .capability = PowerCapability::Error,
-          .message = "Unable to reach systemd-logind",
+          .message = _("Unable to reach systemd-logind"),
       });
     }
     return;
@@ -117,13 +143,16 @@ void on_dbus_call_finished(GObject* source_object,
   PowerResult result;
   if (err != nullptr) {
     result.ok = false;
-    result.message = std::string("Failed to ") +
-                     std::string(action_label(ctx->action)) + ": " +
-                     err->message;
+    g_autofree gchar* formatted = g_strdup_printf(
+        _("Failed to %s: %s"), _(action_label(ctx->action).data()),
+        err->message);
+    result.message = formatted != nullptr ? formatted : "";
     g_error_free(err);
   } else {
     result.ok = true;
-    result.message = std::string(action_gerund(ctx->action)) + "…";
+    g_autofree gchar* formatted =
+        g_strdup_printf(_("%s…"), _(action_gerund(ctx->action).data()));
+    result.message = formatted != nullptr ? formatted : "";
   }
 
   if (ctx->callback) {
@@ -141,7 +170,7 @@ void on_proxy_ready(GObject* /*source_object*/,
   GError* err = nullptr;
   GDBusProxy* proxy = g_dbus_proxy_new_for_bus_finish(res, &err);
   if (err != nullptr || proxy == nullptr) {
-    std::string msg = "Unable to reach systemd-logind";
+    std::string msg = _("Unable to reach systemd-logind");
     if (err != nullptr) {
       msg += ": ";
       msg += err->message;
@@ -168,11 +197,12 @@ void PowerController::execute(PowerAction action,
                               Callback callback) const {
   if (test_run) {
     if (callback) {
+      g_autofree gchar* formatted = g_strdup_printf(
+          _("Test Mode: would %s now"), _(action_label(action).data()));
       callback(PowerResult{
           .ok = true,
           .was_test_run = true,
-          .message = "Test Mode: would " + std::string(action_label(action)) +
-                     " now",
+          .message = formatted != nullptr ? formatted : "",
       });
     }
     return;

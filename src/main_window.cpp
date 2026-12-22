@@ -1,9 +1,12 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "main_window.hpp"
 
 #include "preferences_dialog.hpp"
 #include "types.hpp"
 
 #include <gio/gdesktopappinfo.h>
+#include <glib/gi18n.h>
 
 #include <algorithm>
 #include <cmath>
@@ -103,16 +106,16 @@ void MainWindow::build_ui() {
                                   GTK_WIDGET(adw_window_title_new("Lull", "")));
 
   GMenu* menu = g_menu_new();
-  g_menu_append(menu, "_Preferences", "app.preferences");
+  g_menu_append(menu, _("_Preferences"), "app.preferences");
 #if ADW_CHECK_VERSION(1, 8, 0)
-  g_menu_append(menu, "_Keyboard Shortcuts", "app.shortcuts");
+  g_menu_append(menu, _("_Keyboard Shortcuts"), "app.shortcuts");
 #endif
-  g_menu_append(menu, "_About Lull", "app.about");
+  g_menu_append(menu, _("_About Lull"), "app.about");
 
   GtkMenuButton* menu_btn = GTK_MENU_BUTTON(gtk_menu_button_new());
   gtk_menu_button_set_primary(menu_btn, TRUE);
   gtk_menu_button_set_icon_name(menu_btn, "open-menu-symbolic");
-  gtk_widget_set_tooltip_text(GTK_WIDGET(menu_btn), "Main Menu");
+  gtk_widget_set_tooltip_text(GTK_WIDGET(menu_btn), _("Main Menu"));
   gtk_menu_button_set_menu_model(menu_btn, G_MENU_MODEL(menu));
   g_object_unref(menu);
   adw_header_bar_pack_end(header, GTK_WIDGET(menu_btn));
@@ -120,8 +123,8 @@ void MainWindow::build_ui() {
   adw_toolbar_view_add_top_bar(toolbar_view, GTK_WIDGET(header));
 
   // Optional Test Mode banner right beneath the header bar
-  test_run_banner_ = ADW_BANNER(adw_banner_new("Test Mode Active"));
-  adw_banner_set_button_label(test_run_banner_, "Disable");
+  test_run_banner_ = ADW_BANNER(adw_banner_new(_("Test Mode Active")));
+  adw_banner_set_button_label(test_run_banner_, _("Disable"));
   adw_banner_set_revealed(test_run_banner_, FALSE);
   g_signal_connect(test_run_banner_, "button-clicked",
                    G_CALLBACK(on_test_run_banner_clicked), this);
@@ -170,7 +173,7 @@ GtkWidget* MainWindow::build_telemetry_card() {
   gtk_widget_add_css_class(GTK_WIDGET(card), "card");
   gtk_widget_add_css_class(GTK_WIDGET(card), "monitor-card");
 
-  hero_label_ = GTK_LABEL(gtk_label_new("Ready"));
+  hero_label_ = GTK_LABEL(gtk_label_new(_("Ready")));
   gtk_widget_add_css_class(GTK_WIDGET(hero_label_), "hero-readout");
   gtk_label_set_ellipsize(hero_label_, PANGO_ELLIPSIZE_END);
   gtk_widget_set_halign(GTK_WIDGET(hero_label_), GTK_ALIGN_CENTER);
@@ -180,7 +183,8 @@ GtkWidget* MainWindow::build_telemetry_card() {
   gtk_widget_set_halign(GTK_WIDGET(telemetry_row), GTK_ALIGN_CENTER);
 
   net_metric_box_ = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5));
-  gtk_widget_set_tooltip_text(GTK_WIDGET(net_metric_box_), "Network activity");
+  gtk_widget_set_tooltip_text(GTK_WIDGET(net_metric_box_),
+                              _("Network activity"));
   GtkImage* net_icon = GTK_IMAGE(
       gtk_image_new_from_icon_name("network-transmit-receive-symbolic"));
   gtk_image_set_pixel_size(net_icon, 14);
@@ -191,7 +195,7 @@ GtkWidget* MainWindow::build_telemetry_card() {
   gtk_widget_add_css_class(GTK_WIDGET(speed_label_), "speed-sublabel");
   gtk_accessible_update_property(GTK_ACCESSIBLE(speed_label_),
                                  GTK_ACCESSIBLE_PROPERTY_LABEL,
-                                 "Network speed", -1);
+                                 _("Network speed"), -1);
   gtk_box_append(net_metric_box_, GTK_WIDGET(speed_label_));
   gtk_box_append(telemetry_row, GTK_WIDGET(net_metric_box_));
 
@@ -201,7 +205,7 @@ GtkWidget* MainWindow::build_telemetry_card() {
   gtk_box_append(disk_telemetry_box_, GTK_WIDGET(sep_label));
 
   disk_metric_box_ = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5));
-  gtk_widget_set_tooltip_text(GTK_WIDGET(disk_metric_box_), "Disk activity");
+  gtk_widget_set_tooltip_text(GTK_WIDGET(disk_metric_box_), _("Disk activity"));
   GtkImage* disk_icon =
       GTK_IMAGE(gtk_image_new_from_icon_name("drive-harddisk-symbolic"));
   gtk_image_set_pixel_size(disk_icon, 14);
@@ -212,7 +216,7 @@ GtkWidget* MainWindow::build_telemetry_card() {
   gtk_widget_add_css_class(GTK_WIDGET(disk_speed_label_), "speed-sublabel");
   gtk_accessible_update_property(GTK_ACCESSIBLE(disk_speed_label_),
                                  GTK_ACCESSIBLE_PROPERTY_LABEL,
-                                 "Disk speed", -1);
+                                 _("Disk speed"), -1);
   gtk_box_append(disk_metric_box_, GTK_WIDGET(disk_speed_label_));
   gtk_box_append(disk_telemetry_box_, GTK_WIDGET(disk_metric_box_));
   gtk_box_append(telemetry_row, GTK_WIDGET(disk_telemetry_box_));
@@ -226,13 +230,14 @@ GtkWidget* MainWindow::build_controls_list() {
   gtk_list_box_set_selection_mode(controls_list, GTK_SELECTION_NONE);
   gtk_widget_add_css_class(GTK_WIDGET(controls_list), "boxed-list");
 
-  const char* const action_items[] = {"Sleep", "Shut Down", "Restart", nullptr};
+  const char* const action_items[] = {_("Sleep"), _("Shut Down"), _("Restart"),
+                                      nullptr};
   action_row_ = ADW_COMBO_ROW(adw_combo_row_new());
   action_icon_ = GTK_IMAGE(gtk_image_new_from_icon_name(
       icon_for_action(settings_.power_action())));
   adw_action_row_add_prefix(ADW_ACTION_ROW(action_row_),
                             GTK_WIDGET(action_icon_));
-  adw_preferences_row_set_title(ADW_PREFERENCES_ROW(action_row_), "Action");
+  adw_preferences_row_set_title(ADW_PREFERENCES_ROW(action_row_), _("Action"));
 
   // Drop our non-floating ref; adw_combo_row_set_model() takes its own.
   GtkStringList* action_model = gtk_string_list_new(action_items);
@@ -250,7 +255,7 @@ GtkWidget* MainWindow::build_controls_list() {
   adw_preferences_row_set_use_markup(ADW_PREFERENCES_ROW(rule_row_), FALSE);
   adw_action_row_add_prefix(rule_row_,
                             gtk_image_new_from_icon_name("alarm-symbolic"));
-  adw_preferences_row_set_title(ADW_PREFERENCES_ROW(rule_row_), "Trigger");
+  adw_preferences_row_set_title(ADW_PREFERENCES_ROW(rule_row_), _("Trigger"));
   adw_action_row_add_suffix(rule_row_,
                             gtk_image_new_from_icon_name("go-next-symbolic"));
   gtk_list_box_row_set_activatable(GTK_LIST_BOX_ROW(rule_row_), TRUE);
@@ -278,7 +283,7 @@ GtkWidget* MainWindow::build_action_pill() {
   toggle_content_ = ADW_BUTTON_CONTENT(adw_button_content_new());
   adw_button_content_set_icon_name(toggle_content_,
                                    "media-playback-start-symbolic");
-  adw_button_content_set_label(toggle_content_, "Start");
+  adw_button_content_set_label(toggle_content_, _("Start"));
   gtk_widget_add_css_class(GTK_WIDGET(toggle_content_), "pill-content");
   gtk_widget_set_halign(GTK_WIDGET(toggle_content_), GTK_ALIGN_CENTER);
   gtk_widget_set_valign(GTK_WIDGET(toggle_content_), GTK_ALIGN_CENTER);
@@ -321,7 +326,7 @@ void MainWindow::cancel_active_warning() {
     close_warning_popup();
     withdraw_warning_notification();
     update_ui_for_state(last_speed_bps_, last_disk_bps_);
-    show_toast("Power action cancelled");
+    show_toast(_("Power action cancelled"));
   }
 }
 
@@ -361,9 +366,10 @@ void MainWindow::acquire_sleep_inhibit() {
     return;
   }
   if (inhibit_cookie_ == 0 && app_ != nullptr) {
-    const char* reason = cached_.watch_disk
-                             ? "Waiting for network and disk activity to drop"
-                             : "Waiting for network activity to drop";
+    const char* reason =
+        cached_.watch_disk
+            ? _("Waiting for network and disk activity to drop")
+            : _("Waiting for network activity to drop");
     inhibit_cookie_ = gtk_application_inhibit(
         GTK_APPLICATION(app_), GTK_WINDOW(window_),
         static_cast<GtkApplicationInhibitFlags>(GTK_APPLICATION_INHIBIT_IDLE |
@@ -385,17 +391,19 @@ void MainWindow::refresh_settings_display() {
 
   std::string rule_subtitle;
   if (cached_.watch_disk) {
-    rule_subtitle =
-        "Net < " + std::to_string(cached_.threshold_value) + " " +
-        std::string(unit_label(cached_.threshold_unit)) + " · Disk < " +
-        std::to_string(cached_.disk_threshold_value) + " " +
-        std::string(unit_label(cached_.disk_threshold_unit)) + " · " +
-        std::to_string(cached_.idle_duration_sec) + "s";
+    g_autofree gchar* formatted = g_strdup_printf(
+        _("Net < %d %s · Disk < %d %s · %ds"), cached_.threshold_value,
+        _(unit_label(cached_.threshold_unit).data()),
+        cached_.disk_threshold_value,
+        _(unit_label(cached_.disk_threshold_unit).data()),
+        cached_.idle_duration_sec);
+    rule_subtitle = formatted != nullptr ? formatted : "";
   } else {
-    rule_subtitle =
-        "Below " + std::to_string(cached_.threshold_value) + " " +
-        std::string(unit_label(cached_.threshold_unit)) + " for " +
-        std::to_string(cached_.idle_duration_sec) + "s";
+    g_autofree gchar* formatted = g_strdup_printf(
+        _("Below %d %s for %ds"), cached_.threshold_value,
+        _(unit_label(cached_.threshold_unit).data()),
+        cached_.idle_duration_sec);
+    rule_subtitle = formatted != nullptr ? formatted : "";
   }
   adw_action_row_set_subtitle(rule_row_, rule_subtitle.c_str());
 
@@ -480,9 +488,9 @@ void MainWindow::update_ui_for_state(double current_speed_bps,
                                  "suggested-action");
         adw_button_content_set_icon_name(toggle_content_,
                                          "media-playback-start-symbolic");
-        adw_button_content_set_label(toggle_content_, "Start");
+        adw_button_content_set_label(toggle_content_, _("Start"));
       }
-      set_hero_if_changed("Ready");
+      set_hero_if_changed(_("Ready"));
       break;
     }
 
@@ -497,9 +505,9 @@ void MainWindow::update_ui_for_state(double current_speed_bps,
                                  "destructive-action");
         adw_button_content_set_icon_name(toggle_content_,
                                          "media-playback-stop-symbolic");
-        adw_button_content_set_label(toggle_content_, "Stop");
+        adw_button_content_set_label(toggle_content_, _("Stop"));
       }
-      set_hero_if_changed("Active");
+      set_hero_if_changed(_("Active"));
       break;
     }
 
@@ -513,11 +521,12 @@ void MainWindow::update_ui_for_state(double current_speed_bps,
         gtk_widget_add_css_class(GTK_WIDGET(toggle_button_), "pill-loading");
         adw_button_content_set_icon_name(toggle_content_,
                                          "media-playback-stop-symbolic");
-        adw_button_content_set_label(toggle_content_, "Cancel");
+        adw_button_content_set_label(toggle_content_, _("Cancel"));
       }
-      std::string text = std::string(action_label(settings_.power_action())) +
-                         " in " + format_duration(rem);
-      set_hero_if_changed(text);
+      g_autofree gchar* formatted = g_strdup_printf(
+          _("%s in %s"), _(action_label(settings_.power_action()).data()),
+          format_duration(rem).c_str());
+      set_hero_if_changed(formatted != nullptr ? formatted : "");
       break;
     }
 
@@ -531,11 +540,12 @@ void MainWindow::update_ui_for_state(double current_speed_bps,
         gtk_widget_add_css_class(GTK_WIDGET(toggle_button_), "pill-loading");
         adw_button_content_set_icon_name(toggle_content_,
                                          "media-playback-stop-symbolic");
-        adw_button_content_set_label(toggle_content_, "Cancel");
+        adw_button_content_set_label(toggle_content_, _("Cancel"));
       }
-      std::string text = std::string(action_gerund(settings_.power_action())) +
-                         " in " + format_duration(rem);
-      set_hero_if_changed(text);
+      g_autofree gchar* formatted = g_strdup_printf(
+          _("%s in %s"), _(action_gerund(settings_.power_action()).data()),
+          format_duration(rem).c_str());
+      set_hero_if_changed(formatted != nullptr ? formatted : "");
       break;
     }
   }
@@ -591,11 +601,11 @@ void MainWindow::show_quit_confirmation() {
   quit_dialog_open_ = true;
 
   AdwAlertDialog* dialog = ADW_ALERT_DIALOG(adw_alert_dialog_new(
-      "Quit Lull?",
-      "Lull is currently active and watching system activity. Quitting will "
-      "cancel the scheduled power action."));
-  adw_alert_dialog_add_response(dialog, "stay", "Keep Running");
-  adw_alert_dialog_add_response(dialog, "quit", "Quit");
+      _("Quit Lull?"),
+      _("Lull is currently active and watching system activity. Quitting will "
+        "cancel the scheduled power action.")));
+  adw_alert_dialog_add_response(dialog, "stay", _("Keep Running"));
+  adw_alert_dialog_add_response(dialog, "quit", _("Quit"));
   adw_alert_dialog_set_response_appearance(dialog, "quit",
                                            ADW_RESPONSE_DESTRUCTIVE);
   adw_alert_dialog_set_default_response(dialog, "stay");
@@ -609,26 +619,26 @@ void MainWindow::show_quit_confirmation() {
 void MainWindow::open_warning_popup(int remaining_sec) {
   close_warning_popup();
 
-  const std::string act_label(action_label(settings_.power_action()));
-  const std::string act_gerund(action_gerund(settings_.power_action()));
+  const char* act_label = _(action_label(settings_.power_action()).data());
+  const char* act_gerund = _(action_gerund(settings_.power_action()).data());
 
-  std::string heading = act_gerund + " in " + std::to_string(remaining_sec) + "s";
-  std::string body =
+  g_autofree gchar* heading =
+      g_strdup_printf(_("%s in %ds"), act_gerund, remaining_sec);
+  g_autofree gchar* body =
       settings_.watch_disk()
-          ? "Network and disk activity stayed below your thresholds. Click "
-            "Cancel to keep the computer running."
-          : ("Network activity stayed below " +
-             std::to_string(settings_.threshold_value()) + " " +
-             std::string(unit_label(settings_.threshold_unit())) +
-             ". Click Cancel to keep the computer running.");
+          ? g_strdup(_("Network and disk activity stayed below your "
+                       "thresholds. Click Cancel to keep the computer running."))
+          : g_strdup_printf(
+                _("Network activity stayed below %d %s. Click Cancel to keep "
+                  "the computer running."),
+                settings_.threshold_value(),
+                _(unit_label(settings_.threshold_unit()).data()));
 
-  warning_dialog_ =
-      ADW_ALERT_DIALOG(adw_alert_dialog_new(heading.c_str(), body.c_str()));
-  adw_alert_dialog_add_response(warning_dialog_, "cancel", "Cancel");
+  warning_dialog_ = ADW_ALERT_DIALOG(adw_alert_dialog_new(heading, body));
+  adw_alert_dialog_add_response(warning_dialog_, "cancel", _("Cancel"));
 
-  std::string proceed_label = act_label + " Now";
-  adw_alert_dialog_add_response(warning_dialog_, "proceed",
-                                proceed_label.c_str());
+  g_autofree gchar* proceed_label = g_strdup_printf(_("%s Now"), act_label);
+  adw_alert_dialog_add_response(warning_dialog_, "proceed", proceed_label);
   adw_alert_dialog_set_response_appearance(warning_dialog_, "proceed",
                                            ADW_RESPONSE_DESTRUCTIVE);
   adw_alert_dialog_set_default_response(warning_dialog_, "cancel");
@@ -646,10 +656,10 @@ void MainWindow::open_warning_popup(int remaining_sec) {
 
 void MainWindow::update_warning_popup(int remaining_sec) {
   if (warning_dialog_ != nullptr) {
-    std::string heading =
-        std::string(action_gerund(settings_.power_action())) + " in " +
-        std::to_string(remaining_sec) + "s";
-    adw_alert_dialog_set_heading(warning_dialog_, heading.c_str());
+    g_autofree gchar* heading = g_strdup_printf(
+        _("%s in %ds"), _(action_gerund(settings_.power_action()).data()),
+        remaining_sec);
+    adw_alert_dialog_set_heading(warning_dialog_, heading);
   }
 }
 
@@ -709,21 +719,22 @@ void MainWindow::cleanup_fdo_notification_subscription() {
 }
 
 void MainWindow::send_warning_notification(int remaining_sec) {
-  std::string title =
-      "Lull — " + std::string(action_gerund(cached_.power_action)) + " in " +
-      std::to_string(remaining_sec) + " seconds";
-  std::string body =
+  g_autofree gchar* title = g_strdup_printf(
+      _("Lull — %s in %d seconds"),
+      _(action_gerund(cached_.power_action).data()), remaining_sec);
+  g_autofree gchar* body =
       cached_.watch_disk
-          ? "Network and disk activity dropped below your thresholds."
-          : ("Network activity dropped below " +
-             std::to_string(cached_.threshold_value) + " " +
-             std::string(unit_label(cached_.threshold_unit)) + ".");
+          ? g_strdup(_("Network and disk activity dropped below your "
+                       "thresholds."))
+          : g_strdup_printf(_("Network activity dropped below %d %s."),
+                            cached_.threshold_value,
+                            _(unit_label(cached_.threshold_unit).data()));
 
   if (can_use_gnotification()) {
-    GNotification* notif = g_notification_new(title.c_str());
-    g_notification_set_body(notif, body.c_str());
+    GNotification* notif = g_notification_new(title);
+    g_notification_set_body(notif, body);
     g_notification_set_priority(notif, G_NOTIFICATION_PRIORITY_URGENT);
-    g_notification_add_button(notif, "Cancel", "app.cancel-action");
+    g_notification_add_button(notif, _("Cancel"), "app.cancel-action");
 
     g_application_send_notification(G_APPLICATION(app_), kNotificationId,
                                     notif);
@@ -741,9 +752,9 @@ void MainWindow::send_warning_notification(int remaining_sec) {
   GVariantBuilder actions_builder;
   g_variant_builder_init(&actions_builder, G_VARIANT_TYPE("as"));
   g_variant_builder_add(&actions_builder, "s", "default");
-  g_variant_builder_add(&actions_builder, "s", "Show Lull");
+  g_variant_builder_add(&actions_builder, "s", _("Show Lull"));
   g_variant_builder_add(&actions_builder, "s", "cancel");
-  g_variant_builder_add(&actions_builder, "s", "Cancel");
+  g_variant_builder_add(&actions_builder, "s", _("Cancel"));
 
   GVariantBuilder hints_builder;
   g_variant_builder_init(&hints_builder, G_VARIANT_TYPE("a{sv}"));
@@ -753,9 +764,8 @@ void MainWindow::send_warning_notification(int remaining_sec) {
 
   GVariant* params = g_variant_new(
       "(susssasa{sv}i)", "Lull", static_cast<guint32>(fdo_notif_id_),
-      icon_for_action(cached_.power_action), title.c_str(), body.c_str(),
-      &actions_builder, &hints_builder,
-      static_cast<gint32>(std::max(1, remaining_sec) * 1000));
+      icon_for_action(cached_.power_action), title, body, &actions_builder,
+      &hints_builder, static_cast<gint32>(std::max(1, remaining_sec) * 1000));
 
   auto* guard = new std::pair<MainWindow*, std::weak_ptr<bool>>(this, alive_);
   g_dbus_connection_call(session_bus_, "org.freedesktop.Notifications",
@@ -961,7 +971,7 @@ gboolean MainWindow::on_timer_tick(gpointer user_data) {
   if (tick.exited_warning && !tick.should_trigger_action) {
     self->close_warning_popup();
     self->withdraw_warning_notification();
-    self->show_toast("Activity resumed — countdown reset");
+    self->show_toast(_("Activity resumed — countdown reset"));
   }
 
   if (tick.should_trigger_action) {

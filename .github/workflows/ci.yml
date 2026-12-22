@@ -15,7 +15,7 @@ jobs:
       - name: Install build dependencies
         run: |
           dnf install -y --setopt=install_weak_deps=False \
-            git gcc-c++ meson ninja-build pkgconf-pkg-config \
+            git gcc-c++ meson ninja-build pkgconf-pkg-config gettext \
             gtk4-devel libadwaita-devel glib2-devel \
             desktop-file-utils appstream
 
@@ -39,6 +39,6 @@ jobs:
 
       - name: Validate GNOME & AppStream metadata
         run: |
-          desktop-file-validate data/io.github.yuriireal.Lull.desktop
-          appstreamcli validate --no-net data/io.github.yuriireal.Lull.metainfo.xml
+          desktop-file-validate builddir/data/io.github.yuriireal.Lull.desktop
+          appstreamcli validate --no-net builddir/data/io.github.yuriireal.Lull.metainfo.xml
           glib-compile-schemas --strict --dry-run data/

@@ -1,7 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "types.hpp"
 
 #include <algorithm>
 #include <cstdio>
+
+// Mark static UI strings for xgettext extraction without pulling GLib into lull_core.
+#ifndef N_
+#define N_(s) (s)
+#endif
 
 namespace lull {
 
@@ -60,25 +67,25 @@ double threshold_to_bytes_per_sec(int value, ThresholdUnit unit) {
 std::string_view action_label(PowerAction action) {
   switch (action) {
     case PowerAction::Sleep:
-      return "Sleep";
+      return N_("Sleep");
     case PowerAction::ShutDown:
-      return "Shut Down";
+      return N_("Shut Down");
     case PowerAction::Restart:
-      return "Restart";
+      return N_("Restart");
   }
-  return "Sleep";
+  return N_("Sleep");
 }
 
 std::string_view action_gerund(PowerAction action) {
   switch (action) {
     case PowerAction::Sleep:
-      return "Sleeping";
+      return N_("Sleeping");
     case PowerAction::ShutDown:
-      return "Shutting down";
+      return N_("Shutting down");
     case PowerAction::Restart:
-      return "Restarting";
+      return N_("Restarting");
   }
-  return "Sleeping";
+  return N_("Sleeping");
 }
 
 const char* action_to_key(PowerAction action) {
@@ -109,13 +116,13 @@ std::optional<PowerAction> parse_action_strict(std::string_view key) {
 std::string_view direction_label(TrafficDirection dir) {
   switch (dir) {
     case TrafficDirection::Download:
-      return "Download";
+      return N_("Download");
     case TrafficDirection::Upload:
-      return "Upload";
+      return N_("Upload");
     case TrafficDirection::Both:
-      return "Download & Upload";
+      return N_("Download & Upload");
   }
-  return "Download";
+  return N_("Download");
 }
 
 const char* direction_to_key(TrafficDirection dir) {
@@ -139,13 +146,13 @@ TrafficDirection direction_from_key(std::string_view key) {
 std::string_view disk_direction_label(DiskDirection dir) {
   switch (dir) {
     case DiskDirection::Both:
-      return "Read & Write";
+      return N_("Read & Write");
     case DiskDirection::Read:
-      return "Read";
+      return N_("Read");
     case DiskDirection::Write:
-      return "Write";
+      return N_("Write");
   }
-  return "Read & Write";
+  return N_("Read & Write");
 }
 
 const char* disk_direction_to_key(DiskDirection dir) {

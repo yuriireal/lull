@@ -1,0 +1,9 @@
+# List of source files containing translatable strings.
+# Please keep this file sorted alphabetically.
+data/io.github.yuriireal.Lull.desktop.in
+data/io.github.yuriireal.Lull.metainfo.xml.in
+src/application.cpp
+src/main_window.cpp
+src/power_controller.cpp
+src/preferences_dialog.cpp
+src/types.cpp

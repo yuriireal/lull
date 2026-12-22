@@ -1,8 +1,12 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "preferences_dialog.hpp"
 
 #include "disk_monitor.hpp"
 #include "network_monitor.hpp"
 #include "types.hpp"
+
+#include <glib/gi18n.h>
 
 #include <algorithm>
 #include <string>
@@ -164,7 +168,7 @@ GtkWidget* add_device_combo_row(AdwPreferencesGroup* group,
                                 GCallback on_selected,
                                 PrefsState* state) {
   GtkStringList* model = gtk_string_list_new(nullptr);
-  gtk_string_list_append(model, "Automatic (Physical)");
+  gtk_string_list_append(model, _("Automatic (Physical)"));
   out_ids.push_back("auto");
 
   // Preserve a previously saved interface/drive even if currently unplugged so
@@ -259,7 +263,7 @@ AdwNavigationPage* create_preferences_page(Settings& settings) {
   adw_toolbar_view_add_top_bar(toolbar_view, adw_header_bar_new());
 
   AdwNavigationPage* nav_page =
-      adw_navigation_page_new(GTK_WIDGET(toolbar_view), "Preferences");
+      adw_navigation_page_new(GTK_WIDGET(toolbar_view), _("Preferences"));
   adw_navigation_page_set_tag(nav_page, "preferences");
 
   auto* state = new PrefsState{&settings, {}, {}, {}};
@@ -268,61 +272,63 @@ AdwNavigationPage* create_preferences_page(Settings& settings) {
   AdwPreferencesPage* page = ADW_PREFERENCES_PAGE(adw_preferences_page_new());
   adw_toolbar_view_set_content(toolbar_view, GTK_WIDGET(page));
 
-  const char* const unit_items[] = {"KB/s", "MB/s", nullptr};
+  const char* const unit_items[] = {_("KB/s"), _("MB/s"), nullptr};
 
   // --- Network ---
-  AdwPreferencesGroup* net_group =
-      add_group(page, "Network",
-                "Choose which traffic to watch and when it counts as idle.");
+  AdwPreferencesGroup* net_group = add_group(
+      page, _("Network"),
+      _("Choose which traffic to watch and when it counts as idle."));
 
-  const char* const dir_items[] = {"Download", "Upload", "Download & Upload",
-                                   nullptr};
+  const char* const dir_items[] = {_("Download"), _("Upload"),
+                                   _("Download & Upload"), nullptr};
   add_combo_row(net_group, "network-transmit-receive-symbolic",
-                "Traffic Direction", dir_items,
+                _("Traffic Direction"), dir_items,
                 static_cast<guint>(settings.traffic_direction()),
                 G_CALLBACK(on_direction_selected), state);
 
-  add_device_combo_row(net_group, "network-wired-symbolic", "Network Interface",
-                       settings.network_interface(),
+  add_device_combo_row(net_group, "network-wired-symbolic",
+                       _("Network Interface"), settings.network_interface(),
                        NetworkMonitor::list_interfaces(), state->interface_ids,
                        G_CALLBACK(on_interface_selected), state);
 
-  add_spin_row(net_group, "network-receive-symbolic", "Speed Threshold",
-               "Traffic below this rate starts the countdown",
+  add_spin_row(net_group, "network-receive-symbolic", _("Speed Threshold"),
+               _("Traffic below this rate starts the countdown"),
                settings.threshold_value(), 1, 100000, 10, 100,
                G_CALLBACK(on_threshold_value_changed), state);
 
-  add_combo_row(net_group, "preferences-other-symbolic", "Threshold Unit",
+  add_combo_row(net_group, "preferences-other-symbolic", _("Threshold Unit"),
                 unit_items, static_cast<guint>(settings.threshold_unit()),
                 G_CALLBACK(on_threshold_unit_selected), state);
 
   // --- Disk ---
   AdwPreferencesGroup* disk_group =
-      add_group(page, "Disk",
-                "Wait for disk activity to settle alongside network.");
+      add_group(page, _("Disk"),
+                _("Wait for disk activity to settle alongside network."));
 
   const bool disk_enabled = settings.watch_disk();
-  add_switch_row(disk_group, "drive-harddisk-symbolic", "Watch Disk Activity",
-                 "Both network and disk must drop below threshold",
+  add_switch_row(disk_group, "drive-harddisk-symbolic",
+                 _("Watch Disk Activity"),
+                 _("Both network and disk must drop below threshold"),
                  disk_enabled, G_CALLBACK(on_watch_disk_toggled), state);
 
-  const char* const disk_dir_items[] = {"Read & Write", "Read", "Write",
-                                        nullptr};
+  const char* const disk_dir_items[] = {_("Read & Write"), _("Read"),
+                                        _("Write"), nullptr};
   state->disk_dependent_rows = {
-      add_combo_row(disk_group, "drive-multidisk-symbolic", "Disk Activity",
+      add_combo_row(disk_group, "drive-multidisk-symbolic", _("Disk Activity"),
                     disk_dir_items,
                     static_cast<guint>(settings.disk_direction()),
                     G_CALLBACK(on_disk_direction_selected), state),
-      add_device_combo_row(disk_group, "drive-harddisk-symbolic", "Disk Device",
-                           settings.disk_device(), DiskMonitor::list_disks(),
-                           state->disk_ids, G_CALLBACK(on_disk_device_selected),
-                           state),
-      add_spin_row(disk_group, "document-save-symbolic", "Disk Speed Threshold",
-                   "Disk I/O below this rate counts as idle",
+      add_device_combo_row(disk_group, "drive-harddisk-symbolic",
+                           _("Disk Device"), settings.disk_device(),
+                           DiskMonitor::list_disks(), state->disk_ids,
+                           G_CALLBACK(on_disk_device_selected), state),
+      add_spin_row(disk_group, "document-save-symbolic",
+                   _("Disk Speed Threshold"),
+                   _("Disk I/O below this rate counts as idle"),
                    settings.disk_threshold_value(), 1, 100000, 1, 10,
                    G_CALLBACK(on_disk_threshold_value_changed), state),
       add_combo_row(disk_group, "preferences-other-symbolic",
-                    "Disk Threshold Unit", unit_items,
+                    _("Disk Threshold Unit"), unit_items,
                     static_cast<guint>(settings.disk_threshold_unit()),
                     G_CALLBACK(on_disk_threshold_unit_selected), state),
   };
@@ -332,27 +338,28 @@ AdwNavigationPage* create_preferences_page(Settings& settings) {
 
   // --- Timing & Safety ---
   // AdwPreferencesGroup titles parse Pango markup, so '&' must be escaped.
-  AdwPreferencesGroup* timing_group = add_group(page, "Timing &amp; Safety");
+  AdwPreferencesGroup* timing_group =
+      add_group(page, _("Timing &amp; Safety"));
 
-  add_spin_row(timing_group, "alarm-symbolic", "Low Activity Duration",
-               "Seconds below threshold before warning",
+  add_spin_row(timing_group, "alarm-symbolic", _("Low Activity Duration"),
+               _("Seconds below threshold before warning"),
                settings.idle_duration_sec(), 5, 3600, 5, 30,
                G_CALLBACK(on_idle_duration_changed), state);
 
   add_spin_row(timing_group, "preferences-system-notifications-symbolic",
-               "Warning Popup Duration",
-               "Seconds to cancel before executing power action",
+               _("Warning Popup Duration"),
+               _("Seconds to cancel before executing power action"),
                settings.warning_duration_sec(), 5, 120, 5, 15,
                G_CALLBACK(on_warning_duration_changed), state);
 
-  add_switch_row(timing_group, "weather-clear-night-symbolic", "Prevent Sleep",
-                 "Keep the computer awake while active",
+  add_switch_row(timing_group, "weather-clear-night-symbolic",
+                 _("Prevent Sleep"), _("Keep the computer awake while active"),
                  settings.prevent_sleep(), G_CALLBACK(on_prevent_sleep_toggled),
                  state);
 
-  add_switch_row(timing_group, "system-run-symbolic", "Test Mode",
-                 "Simulate power action without executing", settings.test_run(),
-                 G_CALLBACK(on_test_run_toggled), state);
+  add_switch_row(timing_group, "system-run-symbolic", _("Test Mode"),
+                 _("Simulate power action without executing"),
+                 settings.test_run(), G_CALLBACK(on_test_run_toggled), state);
 
   return nav_page;
 }

@@ -8,11 +8,14 @@ project('lull', 'cpp', 'c',
 )
 
 gnome = import('gnome')
+i18n = import('i18n')
 cpp = meson.get_compiler('cpp')
 
 add_project_arguments(
   cpp.get_supported_arguments(['-ffunction-sections', '-fdata-sections']) + [
     '-DLULL_VERSION="@0@"'.format(meson.project_version()),
+    '-DGETTEXT_PACKAGE="lull"',
+    '-DLOCALEDIR="@0@"'.format(get_option('prefix') / get_option('localedir')),
   ],
   language: 'cpp',
 )
@@ -27,6 +30,7 @@ gio_dep = dependency('gio-2.0')
 gio_unix_dep = dependency('gio-unix-2.0')
 
 subdir('data')
+subdir('po')
 
 lull_core_lib = static_library('lull_core',
   files(
