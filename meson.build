@@ -11,7 +11,9 @@ gnome = import('gnome')
 cpp = meson.get_compiler('cpp')
 
 add_project_arguments(
-  cpp.get_supported_arguments(['-ffunction-sections', '-fdata-sections']),
+  cpp.get_supported_arguments(['-ffunction-sections', '-fdata-sections']) + [
+    '-DLULL_VERSION="@0@"'.format(meson.project_version()),
+  ],
   language: 'cpp',
 )
 add_project_link_arguments(

@@ -82,7 +82,7 @@ void LullApplication::on_about_action(GSimpleAction* /*action*/,
   adw_about_dialog_set_application_icon(ADW_ABOUT_DIALOG(about), kAppId);
   adw_about_dialog_set_developer_name(ADW_ABOUT_DIALOG(about),
                                       "Yuri Fortaliza");
-  adw_about_dialog_set_version(ADW_ABOUT_DIALOG(about), "1.0");
+  adw_about_dialog_set_version(ADW_ABOUT_DIALOG(about), LULL_VERSION);
   adw_about_dialog_set_comments(
       ADW_ABOUT_DIALOG(about),
       "Sleep, shut down, or restart when network and disk activity drop below "
