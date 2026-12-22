@@ -23,6 +23,12 @@ class LullApplication {
  private:
   static void on_startup(GApplication* app, gpointer user_data);
   static void on_activate(GApplication* app, gpointer user_data);
+  static gint on_handle_local_options(GApplication* app,
+                                      GVariantDict* options,
+                                      gpointer user_data);
+  static gint on_command_line(GApplication* app,
+                              GApplicationCommandLine* cmdline,
+                              gpointer user_data);
 
   static void on_preferences_action(GSimpleAction* action,
                                     GVariant* parameter,

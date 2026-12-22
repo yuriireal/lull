@@ -998,7 +998,7 @@ gboolean MainWindow::on_close_request(GtkWindow* /*window*/,
   return TRUE;  // Block immediate close until user confirms
 }
 
-void MainWindow::toggle_monitoring() {
+void MainWindow::start_monitoring() {
   if (state_machine_.state() == MonitorState::Disarmed) {
     ensure_timer_running();
     state_machine_.arm();
@@ -1006,6 +1006,12 @@ void MainWindow::toggle_monitoring() {
     // so Lull's inhibitor doesn't cause CanSuspend to report "challenge".
     check_action_compatibility(cached_.power_action, true);
     update_ui_for_state(last_speed_bps_, last_disk_bps_);
+  }
+}
+
+void MainWindow::toggle_monitoring() {
+  if (state_machine_.state() == MonitorState::Disarmed) {
+    start_monitoring();
   } else {
     ++capability_check_seq_;
     checking_capability_ = false;

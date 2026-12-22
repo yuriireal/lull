@@ -34,6 +34,9 @@ class MainWindow {
   /// Preferences is already visible).
   void open_preferences();
 
+  /// Arms monitoring if currently disarmed (no-op if already armed).
+  void start_monitoring();
+
   /// Arms monitoring when disarmed, or disarms/cancels when active.
   void toggle_monitoring();
 

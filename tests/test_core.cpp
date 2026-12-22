@@ -69,6 +69,17 @@ void test_formatting() {
                                           lull::PowerCapability::NotAvailable)
              .empty(),
         "capability warning non-empty for na");
+
+  check(lull::parse_action_strict("sleep") == lull::PowerAction::Sleep,
+        "parse_action_strict sleep");
+  check(lull::parse_action_strict("shutdown") == lull::PowerAction::ShutDown,
+        "parse_action_strict shutdown");
+  check(lull::parse_action_strict("restart") == lull::PowerAction::Restart,
+        "parse_action_strict restart");
+  check(!lull::parse_action_strict("hibernate").has_value(),
+        "parse_action_strict rejects unknown");
+  check(!lull::parse_action_strict("").has_value(),
+        "parse_action_strict rejects empty");
 }
 
 void test_proc_net_dev_parsing() {

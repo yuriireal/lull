@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -77,6 +78,9 @@ const char* action_to_key(PowerAction action);
 
 /// Parses a GSettings choice string, falling back to PowerAction::Sleep.
 PowerAction action_from_key(std::string_view key);
+
+/// Strictly parses a CLI power action ("sleep", "shutdown", "restart").
+std::optional<PowerAction> parse_action_strict(std::string_view key);
 
 /// UI display label for @p dir.
 std::string_view direction_label(TrafficDirection dir);

@@ -99,6 +99,13 @@ PowerAction action_from_key(std::string_view key) {
   return PowerAction::Sleep;
 }
 
+std::optional<PowerAction> parse_action_strict(std::string_view key) {
+  if (key == "sleep") return PowerAction::Sleep;
+  if (key == "shutdown") return PowerAction::ShutDown;
+  if (key == "restart") return PowerAction::Restart;
+  return std::nullopt;
+}
+
 std::string_view direction_label(TrafficDirection dir) {
   switch (dir) {
     case TrafficDirection::Download:

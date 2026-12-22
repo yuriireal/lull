@@ -43,6 +43,19 @@ flatpak remote-add --if-not-exists --user flatpark https://dl.flatpark.org/flatp
 flatpak install --user flatpark io.github.yuriireal.Lull
 ```
 
+## CLI
+
+Lull supports optional launch flags:
+
+```bash
+flatpak run io.github.yuriireal.Lull --action=shutdown --start
+```
+
+- `-s`, `--start` — start monitoring immediately on launch
+- `-a`, `--action=ACTION` — set power action (`sleep`, `shutdown`, or `restart`)
+- `--test-mode` — enable Test Mode on launch
+- `-v`, `--version` — print version and exit
+
 ## Building
 
 Requires a C++20 compiler, `meson`, `ninja`, `gtk4` (>= 4.10), `libadwaita-1` (>= 1.5), and `gio-2.0`.

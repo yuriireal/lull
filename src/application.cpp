@@ -1,11 +1,31 @@
 #include "application.hpp"
 
+#include <cstdio>
+
 namespace lull {
 
 LullApplication::LullApplication() {
-  app_ = adw_application_new(kAppId, G_APPLICATION_DEFAULT_FLAGS);
+  app_ = adw_application_new(kAppId, G_APPLICATION_HANDLES_COMMAND_LINE);
+
+  const GOptionEntry cli_options[] = {
+      {"start", 's', G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE, nullptr,
+       "Start monitoring immediately on launch", nullptr},
+      {"action", 'a', G_OPTION_FLAG_NONE, G_OPTION_ARG_STRING, nullptr,
+       "Set power action (sleep, shutdown, restart)", "ACTION"},
+      {"test-mode", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE, nullptr,
+       "Enable Test Mode on launch", nullptr},
+      {"version", 'v', G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE, nullptr,
+       "Print version and exit", nullptr},
+      {nullptr, 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE, nullptr, nullptr,
+       nullptr},
+  };
+  g_application_add_main_option_entries(G_APPLICATION(app_), cli_options);
+
   g_signal_connect(app_, "startup", G_CALLBACK(on_startup), this);
   g_signal_connect(app_, "activate", G_CALLBACK(on_activate), this);
+  g_signal_connect(app_, "handle-local-options",
+                   G_CALLBACK(on_handle_local_options), this);
+  g_signal_connect(app_, "command-line", G_CALLBACK(on_command_line), this);
 }
 
 LullApplication::~LullApplication() {
@@ -76,6 +96,56 @@ void LullApplication::on_activate(GApplication* /*app*/, gpointer user_data) {
         std::make_unique<MainWindow>(self->app_, *self->settings_);
   }
   self->main_window_->present();
+}
+
+gint LullApplication::on_handle_local_options(GApplication* /*app*/,
+                                              GVariantDict* options,
+                                              gpointer /*user_data*/) {
+  if (g_variant_dict_contains(options, "version")) {
+    std::printf("Lull %s\n", LULL_VERSION);
+    return 0;
+  }
+
+  const gchar* action_str = nullptr;
+  if (g_variant_dict_lookup(options, "action", "&s", &action_str)) {
+    if (action_str == nullptr || !parse_action_strict(action_str).has_value()) {
+      std::fprintf(stderr,
+                   "Invalid --action '%s' (expected: sleep, shutdown, or "
+                   "restart)\n",
+                   action_str != nullptr ? action_str : "");
+      return 2;
+    }
+  }
+
+  return -1;  // Continue normal command-line dispatch
+}
+
+gint LullApplication::on_command_line(GApplication* app,
+                                      GApplicationCommandLine* cmdline,
+                                      gpointer user_data) {
+  auto* self = static_cast<LullApplication*>(user_data);
+  on_activate(app, user_data);
+
+  GVariantDict* options = g_application_command_line_get_options_dict(cmdline);
+  if (options != nullptr && self->settings_ && self->main_window_) {
+    const gchar* action_str = nullptr;
+    if (g_variant_dict_lookup(options, "action", "&s", &action_str) &&
+        action_str != nullptr) {
+      if (auto parsed = parse_action_strict(action_str)) {
+        self->settings_->set_power_action(*parsed);
+      }
+    }
+
+    if (g_variant_dict_contains(options, "test-mode")) {
+      self->settings_->set_test_run(true);
+    }
+
+    if (g_variant_dict_contains(options, "start")) {
+      self->main_window_->start_monitoring();
+    }
+  }
+
+  return 0;
 }
 
 void LullApplication::on_preferences_action(GSimpleAction* /*action*/,
