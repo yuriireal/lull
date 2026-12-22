@@ -47,7 +47,7 @@
     </key>
 
     <key name="watch-disk" type="b">
-      <default>false</default>
+      <default>true</default>
       <summary>Watch disk activity</summary>
       <description>Require both network and disk activity to drop below their thresholds before triggering.</description>
     </key>
