@@ -1,5 +1,5 @@
 project('lull', 'cpp', 'c',
-  version: '1.0',
+  version: '1.1',
   meson_version: '>= 0.62.0',
   default_options: [
     'cpp_std=c++20',
