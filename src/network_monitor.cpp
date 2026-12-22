@@ -28,14 +28,11 @@ std::vector<InterfaceCounters> NetworkMonitor::parse_proc_net_dev(
     if (iface.empty()) continue;
 
     std::string_view rest = std::string_view(line).substr(colon + 1);
-    uint64_t rx_bytes = 0, skip = 0, tx_bytes = 0;
+    uint64_t rx_bytes = 0, tx_bytes = 0;
 
     // /proc/net/dev column order after ':': rx_bytes (1), 7 rx metadata fields,
     // then tx_bytes (9).
-    if (detail::read_u64(rest, rx_bytes) && detail::read_u64(rest, skip) &&
-        detail::read_u64(rest, skip) && detail::read_u64(rest, skip) &&
-        detail::read_u64(rest, skip) && detail::read_u64(rest, skip) &&
-        detail::read_u64(rest, skip) && detail::read_u64(rest, skip) &&
+    if (detail::read_u64(rest, rx_bytes) && detail::skip_u64(rest, 7) &&
         detail::read_u64(rest, tx_bytes)) {
       result.push_back(
           InterfaceCounters{std::string(iface), rx_bytes, tx_bytes});
@@ -87,11 +84,8 @@ uint64_t NetworkMonitor::parse_and_aggregate_fast(
     }
 
     // Skip the 7 remaining RX columns to reach tx_bytes (column 9).
-    uint64_t skip = 0, tx_bytes = 0;
-    if (detail::read_u64(rest, skip) && detail::read_u64(rest, skip) &&
-        detail::read_u64(rest, skip) && detail::read_u64(rest, skip) &&
-        detail::read_u64(rest, skip) && detail::read_u64(rest, skip) &&
-        detail::read_u64(rest, skip) && detail::read_u64(rest, tx_bytes)) {
+    uint64_t tx_bytes = 0;
+    if (detail::skip_u64(rest, 7) && detail::read_u64(rest, tx_bytes)) {
       total += (direction == TrafficDirection::Upload) ? tx_bytes
                                                        : (rx_bytes + tx_bytes);
     }

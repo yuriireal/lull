@@ -4,6 +4,7 @@ data/io.github.yuriireal.Lull.desktop.in
 data/io.github.yuriireal.Lull.metainfo.xml.in
 src/application.cpp
 src/main_window.cpp
+src/notification_manager.cpp
 src/power_controller.cpp
 src/preferences_dialog.cpp
 src/types.cpp

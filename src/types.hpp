@@ -69,6 +69,10 @@ std::string format_duration(int total_seconds);
 /// threshold comparisons match format_speed(). Values < 1 are clamped to 1.
 double threshold_to_bytes_per_sec(int value, ThresholdUnit unit);
 
+/// Maps a live throughput reading to a normalized [0.0, 1.0] ring fill level
+/// anchored at 0.35 when @p speed_bps equals @p threshold_bps.
+double activity_ring_level(double speed_bps, double threshold_bps);
+
 /// UI display label (e.g., "Shut Down") for @p action.
 std::string_view action_label(PowerAction action);
 
@@ -113,6 +117,10 @@ ThresholdUnit unit_from_key(std::string_view key);
 
 /// Parses a systemd-logind Can* reply ("yes", "challenge", "no", "na").
 PowerCapability capability_from_logind(std::string_view reply);
+
+/// Returns a gettext-marked printf format string ("%s ...") for non-Yes
+/// capabilities, or nullptr for PowerCapability::Yes.
+const char* capability_warning_format(PowerCapability cap);
 
 /// Returns an empty string for Yes, or a concise warning message otherwise.
 std::string capability_warning_message(PowerAction action, PowerCapability cap);

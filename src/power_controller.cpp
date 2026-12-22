@@ -67,29 +67,9 @@ void on_can_call_finished(GObject* source_object,
     g_variant_get(reply, "(&s)", &reply_str);
     result.capability =
         capability_from_logind(reply_str != nullptr ? reply_str : "");
-    if (result.capability != PowerCapability::Yes) {
-      const char* label = _(action_label(ctx->action).data());
-      g_autofree gchar* formatted = nullptr;
-      switch (result.capability) {
-        case PowerCapability::Challenge:
-          formatted = g_strdup_printf(
-              _("%s may require authentication while unattended"), label);
-          break;
-        case PowerCapability::No:
-          formatted = g_strdup_printf(
-              _("%s is blocked by system policy or an active inhibitor"),
-              label);
-          break;
-        case PowerCapability::NotAvailable:
-          formatted =
-              g_strdup_printf(_("%s is not supported on this system"), label);
-          break;
-        case PowerCapability::Error:
-        case PowerCapability::Yes:
-          formatted =
-              g_strdup_printf(_("Unable to verify %s availability"), label);
-          break;
-      }
+    if (const char* fmt = capability_warning_format(result.capability)) {
+      g_autofree gchar* formatted =
+          g_strdup_printf(_(fmt), _(action_label(ctx->action).data()));
       result.message = formatted != nullptr ? formatted : "";
     }
     g_variant_unref(reply);
@@ -208,10 +188,15 @@ void PowerController::execute(PowerAction action,
     return;
   }
 
+  // Skip property loading and signal subscriptions since we only invoke methods.
+  const auto proxy_flags = static_cast<GDBusProxyFlags>(
+      G_DBUS_PROXY_FLAGS_DO_NOT_LOAD_PROPERTIES |
+      G_DBUS_PROXY_FLAGS_DO_NOT_CONNECT_SIGNALS);
+
   // Create the proxy lazily and asynchronously so idle memory stays low and
   // the GTK main thread never blocks waiting on systemd-logind.
   auto* ctx = new AsyncContext{action, std::move(callback)};
-  g_dbus_proxy_new_for_bus(G_BUS_TYPE_SYSTEM, G_DBUS_PROXY_FLAGS_NONE, nullptr,
+  g_dbus_proxy_new_for_bus(G_BUS_TYPE_SYSTEM, proxy_flags, nullptr,
                            "org.freedesktop.login1", "/org/freedesktop/login1",
                            "org.freedesktop.login1.Manager", nullptr,
                            on_proxy_ready, ctx);
@@ -219,8 +204,12 @@ void PowerController::execute(PowerAction action,
 
 void PowerController::check_capability(PowerAction action,
                                        CapabilityCallback callback) const {
+  const auto proxy_flags = static_cast<GDBusProxyFlags>(
+      G_DBUS_PROXY_FLAGS_DO_NOT_LOAD_PROPERTIES |
+      G_DBUS_PROXY_FLAGS_DO_NOT_CONNECT_SIGNALS);
+
   auto* ctx = new CapabilityContext{action, std::move(callback)};
-  g_dbus_proxy_new_for_bus(G_BUS_TYPE_SYSTEM, G_DBUS_PROXY_FLAGS_NONE, nullptr,
+  g_dbus_proxy_new_for_bus(G_BUS_TYPE_SYSTEM, proxy_flags, nullptr,
                            "org.freedesktop.login1", "/org/freedesktop/login1",
                            "org.freedesktop.login1.Manager", nullptr,
                            on_can_proxy_ready, ctx);

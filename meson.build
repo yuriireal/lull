@@ -49,8 +49,10 @@ lull_core_dep = declare_dependency(
 
 lull_sources = files(
   'src/main.cpp',
+  'src/activity_ring.cpp',
   'src/application.cpp',
   'src/main_window.cpp',
+  'src/notification_manager.cpp',
   'src/preferences_dialog.cpp',
   'src/settings.cpp',
   'src/power_controller.cpp',

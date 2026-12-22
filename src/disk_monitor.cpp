@@ -64,7 +64,7 @@ std::vector<DiskCounters> DiskMonitor::parse_proc_diskstats(std::istream& in) {
 
   while (std::getline(in, line)) {
     std::string_view sv(line);
-    uint64_t major = 0, minor = 0, skip = 0;
+    uint64_t major = 0, minor = 0;
     uint64_t sectors_read = 0, sectors_written = 0;
     std::string_view name;
 
@@ -72,10 +72,9 @@ std::vector<DiskCounters> DiskMonitor::parse_proc_diskstats(std::istream& in) {
     // reads_completed (4), reads_merged (5), sectors_read (6), ms_reading (7),
     // writes_completed (8), writes_merged (9), sectors_written (10).
     if (detail::read_u64(sv, major) && detail::read_u64(sv, minor) &&
-        detail::read_token(sv, name) && detail::read_u64(sv, skip) &&
-        detail::read_u64(sv, skip) && detail::read_u64(sv, sectors_read) &&
-        detail::read_u64(sv, skip) && detail::read_u64(sv, skip) &&
-        detail::read_u64(sv, skip) && detail::read_u64(sv, sectors_written)) {
+        detail::read_token(sv, name) && detail::skip_u64(sv, 2) &&
+        detail::read_u64(sv, sectors_read) && detail::skip_u64(sv, 3) &&
+        detail::read_u64(sv, sectors_written)) {
       result.push_back(DiskCounters{
           std::string(name),
           sectors_read * kSectorSizeBytes,
@@ -114,9 +113,8 @@ uint64_t DiskMonitor::parse_and_aggregate_fast(
     }
 
     // Skip reads_completed (4) and reads_merged (5) to reach sectors_read (6).
-    uint64_t skip = 0, sectors_read = 0, sectors_written = 0;
-    if (!detail::read_u64(line, skip) || !detail::read_u64(line, skip) ||
-        !detail::read_u64(line, sectors_read)) {
+    uint64_t sectors_read = 0, sectors_written = 0;
+    if (!detail::skip_u64(line, 2) || !detail::read_u64(line, sectors_read)) {
       continue;
     }
 
@@ -127,8 +125,7 @@ uint64_t DiskMonitor::parse_and_aggregate_fast(
 
     // Skip ms_reading (7), writes_completed (8), writes_merged (9) to reach
     // sectors_written (10).
-    if (detail::read_u64(line, skip) && detail::read_u64(line, skip) &&
-        detail::read_u64(line, skip) && detail::read_u64(line, sectors_written)) {
+    if (detail::skip_u64(line, 3) && detail::read_u64(line, sectors_written)) {
       uint64_t sectors = (direction == DiskDirection::Write)
                              ? sectors_written
                              : (sectors_read + sectors_written);

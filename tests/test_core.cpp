@@ -2,11 +2,14 @@
 
 #include "disk_monitor.hpp"
 #include "idle_state_machine.hpp"
+#include "monitor_utils.hpp"
 #include "network_monitor.hpp"
 #include "types.hpp"
 
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -44,6 +47,16 @@ void test_formatting() {
   check(approx_eq(lull::threshold_to_bytes_per_sec(2, lull::ThresholdUnit::MBps),
                   2.0 * 1024.0 * 1024.0),
         "threshold MB/s");
+
+  check(approx_eq(lull::activity_ring_level(0.0, 102400.0), 0.0),
+        "ring level 0 at 0 B/s");
+  check(approx_eq(lull::activity_ring_level(102400.0, 102400.0), 0.35),
+        "ring level 0.35 at threshold");
+  check(lull::activity_ring_level(102400.0 * 10.0, 102400.0) > 0.5 &&
+            lull::activity_ring_level(102400.0 * 10.0, 102400.0) < 0.7,
+        "ring level scales smoothly above threshold");
+  check(approx_eq(lull::activity_ring_level(102400.0 * 10000.0, 102400.0), 1.0),
+        "ring level clamps at 1.0");
 
   check(lull::capability_from_logind("yes") == lull::PowerCapability::Yes,
         "capability yes");
@@ -391,6 +404,29 @@ void test_combined_network_and_disk_state_machine() {
         "watch_disk=false ignores disk activity");
 }
 
+void test_monitor_utils() {
+  std::string_view sv = "10 20 30 40 50";
+  uint64_t val = 0;
+  check(lull::detail::skip_u64(sv, 3) && lull::detail::read_u64(sv, val) &&
+            val == 40,
+        "skip_u64 advances past N integers");
+  check(!lull::detail::skip_u64(sv, 5), "skip_u64 fails if too few tokens");
+
+  // Verify ProcFileReader dynamically grows past its initial 8 KB buffer.
+  const std::filesystem::path tmp =
+      std::filesystem::temp_directory_path() / "lull_test_large_proc.txt";
+  const std::string payload(12000, 'A');
+  {
+    std::ofstream out(tmp);
+    out << payload;
+  }
+  lull::detail::ProcFileReader reader;
+  auto content = reader.read(tmp.string());
+  std::filesystem::remove(tmp);
+  check(content.has_value() && content->size() == payload.size(),
+        "ProcFileReader grows past 8 KB without truncating");
+}
+
 }  // namespace
 
 int main() {
@@ -400,6 +436,7 @@ int main() {
   test_idle_state_machine();
   test_disk_monitor();
   test_combined_network_and_disk_state_machine();
+  test_monitor_utils();
 
   if (g_failures > 0) {
     std::cerr << g_failures << " test(s) failed.\n";

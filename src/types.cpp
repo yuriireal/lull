@@ -3,6 +3,7 @@
 #include "types.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 // Mark static UI strings for xgettext extraction without pulling GLib into lull_core.
@@ -62,6 +63,22 @@ double threshold_to_bytes_per_sec(int value, ThresholdUnit unit) {
       return clamped * 1024.0 * 1024.0;
   }
   return clamped * 1024.0;
+}
+
+double activity_ring_level(double speed_bps, double threshold_bps) {
+  if (speed_bps <= 0.0) {
+    return 0.0;
+  }
+  const double safe_threshold = std::max(1.0, threshold_bps);
+  const double ratio = speed_bps / safe_threshold;
+  constexpr double kThresholdAnchor = 0.35;
+  if (ratio < 1.0) {
+    return kThresholdAnchor * std::sqrt(ratio);
+  }
+  // Smoothly scale up to 1000x the threshold (e.g. 100 KB/s -> 100 MB/s).
+  const double log_frac = std::min(1.0, std::log10(ratio) / 3.0);
+  return std::clamp(kThresholdAnchor + (1.0 - kThresholdAnchor) * log_frac, 0.0,
+                    1.0);
 }
 
 std::string_view action_label(PowerAction action) {
@@ -206,22 +223,31 @@ PowerCapability capability_from_logind(std::string_view reply) {
   return PowerCapability::Error;
 }
 
-std::string capability_warning_message(PowerAction action,
-                                       PowerCapability cap) {
-  const std::string label(action_label(action));
+const char* capability_warning_format(PowerCapability cap) {
   switch (cap) {
     case PowerCapability::Yes:
-      return "";
+      return nullptr;
     case PowerCapability::Challenge:
-      return label + " may require authentication while unattended";
+      return N_("%s may require authentication while unattended");
     case PowerCapability::No:
-      return label + " is blocked by system policy or an active inhibitor";
+      return N_("%s is blocked by system policy or an active inhibitor");
     case PowerCapability::NotAvailable:
-      return label + " is not supported on this system";
+      return N_("%s is not supported on this system");
     case PowerCapability::Error:
-      return "Unable to verify " + label + " availability";
+      return N_("Unable to verify %s availability");
   }
-  return "";
+  return nullptr;
+}
+
+std::string capability_warning_message(PowerAction action,
+                                       PowerCapability cap) {
+  const char* fmt = capability_warning_format(cap);
+  if (fmt == nullptr) {
+    return "";
+  }
+  char buf[160];
+  std::snprintf(buf, sizeof(buf), fmt, action_label(action).data());
+  return std::string(buf);
 }
 
 }  // namespace lull

@@ -65,19 +65,29 @@ inline bool read_u64(std::string_view& sv, uint64_t& out) {
   return true;
 }
 
+/// Skips @p count whitespace-separated unsigned integers in @p sv.
+/// @return false if fewer than @p count valid integers remain.
+inline bool skip_u64(std::string_view& sv, int count) {
+  uint64_t ignored = 0;
+  for (int i = 0; i < count; ++i) {
+    if (!read_u64(sv, ignored)) return false;
+  }
+  return true;
+}
+
 /// Persistent read-only FD reader for Linux /proc files.
 /// Reuses one descriptor with pread(fd, ..., 0) so each poll is a single syscall
-/// with zero heap allocations. The returned string_view aliases an internal
-/// buffer and is invalidated by the next read() call or destruction.
+/// with zero heap allocations in steady state. Automatically grows its buffer if
+/// a host has many virtual interfaces or block devices (> 8 KB).
 class ProcFileReader {
  public:
-  ProcFileReader() = default;
+  ProcFileReader() : buf_(kInitialBufSize, '\0') {}
   ~ProcFileReader() { close_fd(); }
 
   ProcFileReader(const ProcFileReader&) = delete;
   ProcFileReader& operator=(const ProcFileReader&) = delete;
 
-  /// Reads up to 8191 bytes from @p path starting at offset 0.
+  /// Reads the full contents of @p path starting at offset 0.
   /// @return View into the internal buffer, or std::nullopt on open/read error.
   std::optional<std::string_view> read(const std::string& path) {
     if (fd_ < 0 || path_ != path) {
@@ -87,18 +97,28 @@ class ProcFileReader {
       path_ = path;
     }
 
-    // pread at offset 0 rewinds procfs pseudo-files and triggers fresh kernel
-    // counter generation without reopening the descriptor.
-    ssize_t n = ::pread(fd_, buf_.data(), buf_.size() - 1, 0);
-    if (n <= 0) {
-      close_fd();
-      return std::nullopt;
+    while (true) {
+      // pread at offset 0 rewinds procfs pseudo-files and triggers fresh kernel
+      // counter generation without reopening the descriptor.
+      ssize_t n = ::pread(fd_, buf_.data(), buf_.size() - 1, 0);
+      if (n <= 0) {
+        close_fd();
+        return std::nullopt;
+      }
+      const auto bytes_read = static_cast<std::size_t>(n);
+      if (bytes_read == buf_.size() - 1 && buf_.size() < kMaxBufSize) {
+        buf_.resize(std::min(buf_.size() * 2, kMaxBufSize));
+        continue;
+      }
+      buf_[bytes_read] = '\0';
+      return std::string_view(buf_.data(), bytes_read);
     }
-    buf_[static_cast<std::size_t>(n)] = '\0';
-    return std::string_view(buf_.data(), static_cast<std::size_t>(n));
   }
 
  private:
+  static constexpr std::size_t kInitialBufSize = 8192;
+  static constexpr std::size_t kMaxBufSize = 262144;
+
   void close_fd() {
     if (fd_ >= 0) {
       ::close(fd_);
@@ -108,8 +128,7 @@ class ProcFileReader {
 
   int fd_ = -1;
   std::string path_;
-  // 8 KB holds ~50+ /proc/net/dev or /proc/diskstats entries in a single read.
-  std::array<char, 8192> buf_{};
+  std::string buf_;
 };
 
 /// Fixed-capacity moving-average byte-rate smoother with zero heap allocations.
