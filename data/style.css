@@ -68,3 +68,13 @@ button.action-pill.pill-loading progressbar progress {
   margin: 0;
   padding: 0;
 }
+
+@media (prefers-contrast: more) {
+  .speed-sublabel {
+    opacity: 0.90;
+  }
+
+  button.action-pill.pill-loading {
+    box-shadow: inset 0 0 0 1px @window_fg_color;
+  }
+}
