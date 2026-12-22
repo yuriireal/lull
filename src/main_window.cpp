@@ -169,32 +169,34 @@ GtkWidget* MainWindow::build_telemetry_card() {
   GtkBox* telemetry_row = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8));
   gtk_widget_set_halign(GTK_WIDGET(telemetry_row), GTK_ALIGN_CENTER);
 
-  GtkBox* net_box = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5));
+  net_metric_box_ = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5));
   GtkImage* net_icon = GTK_IMAGE(
       gtk_image_new_from_icon_name("network-transmit-receive-symbolic"));
   gtk_image_set_pixel_size(net_icon, 14);
   gtk_widget_add_css_class(GTK_WIDGET(net_icon), "speed-sublabel");
-  gtk_box_append(net_box, GTK_WIDGET(net_icon));
+  gtk_box_append(net_metric_box_, GTK_WIDGET(net_icon));
 
   speed_label_ = GTK_LABEL(gtk_label_new("0 B/s"));
   gtk_widget_add_css_class(GTK_WIDGET(speed_label_), "speed-sublabel");
-  gtk_box_append(net_box, GTK_WIDGET(speed_label_));
-  gtk_box_append(telemetry_row, GTK_WIDGET(net_box));
+  gtk_box_append(net_metric_box_, GTK_WIDGET(speed_label_));
+  gtk_box_append(telemetry_row, GTK_WIDGET(net_metric_box_));
 
   disk_telemetry_box_ = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6));
   GtkLabel* sep_label = GTK_LABEL(gtk_label_new("·"));
   gtk_widget_add_css_class(GTK_WIDGET(sep_label), "speed-sublabel");
   gtk_box_append(disk_telemetry_box_, GTK_WIDGET(sep_label));
 
+  disk_metric_box_ = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5));
   GtkImage* disk_icon =
       GTK_IMAGE(gtk_image_new_from_icon_name("drive-harddisk-symbolic"));
   gtk_image_set_pixel_size(disk_icon, 14);
   gtk_widget_add_css_class(GTK_WIDGET(disk_icon), "speed-sublabel");
-  gtk_box_append(disk_telemetry_box_, GTK_WIDGET(disk_icon));
+  gtk_box_append(disk_metric_box_, GTK_WIDGET(disk_icon));
 
   disk_speed_label_ = GTK_LABEL(gtk_label_new("0 B/s"));
   gtk_widget_add_css_class(GTK_WIDGET(disk_speed_label_), "speed-sublabel");
-  gtk_box_append(disk_telemetry_box_, GTK_WIDGET(disk_speed_label_));
+  gtk_box_append(disk_metric_box_, GTK_WIDGET(disk_speed_label_));
+  gtk_box_append(disk_telemetry_box_, GTK_WIDGET(disk_metric_box_));
   gtk_box_append(telemetry_row, GTK_WIDGET(disk_telemetry_box_));
 
   gtk_box_append(card, GTK_WIDGET(telemetry_row));
@@ -406,6 +408,30 @@ void MainWindow::update_ui_for_state(double current_speed_bps,
   }
 
   const MonitorState st = state_machine_.state();
+  const bool armed = is_armed();
+  const bool net_above = armed && (current_speed_bps >= cached_.threshold_bps);
+  const bool disk_above =
+      armed && cached_.watch_disk &&
+      (current_disk_bps >= cached_.disk_threshold_bps);
+
+  if (net_above != last_net_above_) {
+    last_net_above_ = net_above;
+    if (net_above) {
+      gtk_widget_add_css_class(GTK_WIDGET(net_metric_box_), "metric-active");
+    } else {
+      gtk_widget_remove_css_class(GTK_WIDGET(net_metric_box_), "metric-active");
+    }
+  }
+  if (disk_above != last_disk_above_) {
+    last_disk_above_ = disk_above;
+    if (disk_above) {
+      gtk_widget_add_css_class(GTK_WIDGET(disk_metric_box_), "metric-active");
+    } else {
+      gtk_widget_remove_css_class(GTK_WIDGET(disk_metric_box_),
+                                  "metric-active");
+    }
+  }
+
   const bool state_changed = !has_rendered_state_ || (st != last_visual_state_);
 
   auto set_hero_if_changed = [this](const std::string& text) {

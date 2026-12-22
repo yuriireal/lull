@@ -21,6 +21,13 @@
   font-size: 0.95rem;
   font-variant-numeric: tabular-nums;
   opacity: 0.72;
+  transition: opacity 150ms ease, color 150ms ease;
+}
+
+.metric-active .speed-sublabel {
+  color: @success_color;
+  opacity: 1.0;
+  font-weight: 600;
 }
 
 button.action-pill {

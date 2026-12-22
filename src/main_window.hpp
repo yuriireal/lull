@@ -145,8 +145,10 @@ class MainWindow {
   AdwNavigationView* nav_view_ = nullptr;
   AdwBanner* test_run_banner_ = nullptr;
   GtkLabel* hero_label_ = nullptr;
+  GtkBox* net_metric_box_ = nullptr;
   GtkLabel* speed_label_ = nullptr;
   GtkBox* disk_telemetry_box_ = nullptr;
+  GtkBox* disk_metric_box_ = nullptr;
   GtkLabel* disk_speed_label_ = nullptr;
   GtkProgressBar* progress_bar_ = nullptr;
   AdwComboRow* action_row_ = nullptr;
@@ -181,6 +183,8 @@ class MainWindow {
   std::string last_hero_text_;
   std::string last_speed_text_;
   std::string last_disk_text_;
+  bool last_net_above_ = false;
+  bool last_disk_above_ = false;
   double last_bar_fraction_ = -1.0;
   gint64 last_sample_time_us_ = 0;
   double last_speed_bps_ = 0.0;
