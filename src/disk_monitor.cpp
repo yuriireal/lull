@@ -28,7 +28,7 @@ bool all_lower(std::string_view sv) {
 }  // namespace
 
 DiskMonitor::DiskMonitor(std::size_t smoothing_window)
-    : smoother_(smoothing_window) {}
+    : smoother_(smoothing_window, detail::SmoothMode::Median) {}
 
 bool DiskMonitor::is_physical_whole_disk(std::string_view name) {
   if (name.empty()) return false;

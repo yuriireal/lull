@@ -131,14 +131,22 @@ class ProcFileReader {
   std::string buf_;
 };
 
-/// Fixed-capacity moving-average byte-rate smoother with zero heap allocations.
+/// Aggregation strategy used by RateSmoother over its sliding sample window.
+enum class SmoothMode {
+  Mean,
+  Median,
+};
+
+/// Fixed-capacity sliding-window byte-rate smoother with zero heap allocations.
 /// Converts cumulative monotonic byte counters into a smoothed bytes/sec rate.
 template <std::size_t kMaxWindow = 8>
 class RateSmoother {
  public:
-  /// @param window Number of samples averaged, clamped to [1, kMaxWindow].
-  explicit RateSmoother(std::size_t window)
-      : window_(std::clamp<std::size_t>(window, 1, kMaxWindow)) {}
+  /// @param window Number of samples retained, clamped to [1, kMaxWindow].
+  /// @param mode Mean for continuous streams (network) or Median for bursty
+  ///        streams (disk I/O) to reject 1-2s flush spikes completely.
+  explicit RateSmoother(std::size_t window, SmoothMode mode = SmoothMode::Mean)
+      : window_(std::clamp<std::size_t>(window, 1, kMaxWindow)), mode_(mode) {}
 
   /// Records a cumulative byte count observed after @p elapsed_seconds.
   /// @return Smoothed bytes/sec, or std::nullopt on the initial baseline sample
@@ -160,6 +168,18 @@ class RateSmoother {
     index_ = (index_ + 1) % window_;
     if (count_ < window_) ++count_;
 
+    if (mode_ == SmoothMode::Median) {
+      std::array<double, kMaxWindow> sorted{};
+      for (std::size_t i = 0; i < count_; ++i) {
+        sorted[i] = ring_[i];
+      }
+      std::sort(sorted.begin(), sorted.begin() + count_);
+      if (count_ % 2 == 1) {
+        return sorted[count_ / 2];
+      }
+      return 0.5 * (sorted[count_ / 2 - 1] + sorted[count_ / 2]);
+    }
+
     double sum = 0.0;
     for (std::size_t i = 0; i < count_; ++i) {
       sum += ring_[i];
@@ -176,6 +196,7 @@ class RateSmoother {
 
  private:
   std::size_t window_;
+  SmoothMode mode_;
   std::optional<uint64_t> last_bytes_;
   std::array<double, kMaxWindow> ring_{};
   std::size_t count_ = 0;

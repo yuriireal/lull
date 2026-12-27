@@ -32,8 +32,8 @@ class DiskMonitor {
   /// regardless of the drive's physical sector size.
   static constexpr uint64_t kSectorSizeBytes = 512ULL;
 
-  /// @param smoothing_window Moving-average window in samples (default 5s to
-  ///        absorb brief periodic Btrfs/journald dirty-page flush bursts).
+  /// @param smoothing_window Sliding median window in samples (default 5s so
+  ///        1-2s Btrfs/journald/NVMe flush spikes are rejected completely).
   explicit DiskMonitor(std::size_t smoothing_window = 5);
 
   DiskMonitor(const DiskMonitor&) = delete;

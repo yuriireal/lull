@@ -332,7 +332,45 @@ void test_disk_monitor() {
         "disk sample 1: rx delta 2000 + tx delta 3000 = 5000");
   auto s2 = dm.sample_from_counters(d2, lull::DiskDirection::Both, "auto", 1.0);
   check(s2.has_value() && approx_eq(*s2, 6500.0),
-        "disk sample 2 smoothed: avg(5000, 8000) = 6500");
+        "disk sample 2 median(5000, 8000) = 6500");
+
+  // 5-second median filter rejects 1-2s NVMe flush spikes completely while
+  // tracking sustained disk activity accurately.
+  lull::DiskMonitor median_dm(5);
+  uint64_t bytes = 1'000'000;
+  median_dm.sample_from_counters({{"nvme0n1", bytes, 0}},
+                                 lull::DiskDirection::Read, "auto", 1.0);
+  // Fill 4 idle ticks (0 B/s)
+  for (int i = 0; i < 4; ++i) {
+    auto r = median_dm.sample_from_counters({{"nvme0n1", bytes, 0}},
+                                            lull::DiskDirection::Read, "auto",
+                                            1.0);
+    check(r.has_value() && approx_eq(*r, 0.0), "idle disk stays 0 B/s");
+  }
+  // 1-second 500 MB NVMe flush burst -> window [0, 0, 0, 0, 500M] -> median 0!
+  bytes += 500'000'000ULL;
+  auto spike1 = median_dm.sample_from_counters({{"nvme0n1", bytes, 0}},
+                                               lull::DiskDirection::Read,
+                                               "auto", 1.0);
+  check(spike1.has_value() && approx_eq(*spike1, 0.0),
+        "1s 500 MB/s disk spike is rejected by 5s median");
+
+  // 2nd consecutive 500 MB spike -> window [0, 0, 0, 500M, 500M] -> median 0!
+  bytes += 500'000'000ULL;
+  auto spike2 = median_dm.sample_from_counters({{"nvme0n1", bytes, 0}},
+                                               lull::DiskDirection::Read,
+                                               "auto", 1.0);
+  check(spike2.has_value() && approx_eq(*spike2, 0.0),
+        "2s 500 MB/s disk spike is rejected by 5s median");
+
+  // 3rd consecutive sustained active tick (50 MB/s) -> window [0, 0, 500M, 500M, 50M]
+  // -> sorted [0, 0, 50M, 500M, 500M] -> median = 50 MB/s!
+  bytes += 50'000'000ULL;
+  auto sustained = median_dm.sample_from_counters({{"nvme0n1", bytes, 0}},
+                                                  lull::DiskDirection::Read,
+                                                  "auto", 1.0);
+  check(sustained.has_value() && approx_eq(*sustained, 50'000'000.0),
+        "3s sustained disk activity is reported by 5s median");
 }
 
 void test_combined_network_and_disk_state_machine() {
