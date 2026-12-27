@@ -96,8 +96,9 @@ uint64_t NetworkMonitor::parse_and_aggregate_fast(
 bool NetworkMonitor::is_virtual_interface(std::string_view name) {
   if (name == "lo") return true;
   constexpr std::string_view kVirtualPrefixes[] = {
-      "docker", "br-", "veth", "virbr", "tun", "tap", "wg", "podman", "cni",
-      "flannel", "cali", "vboxnet", "vmnet",
+      "docker",  "br-",       "veth",   "virbr",   "tun",    "tap",
+      "wg",      "tailscale", "zt",     "podman",  "cni",    "flannel",
+      "cali",    "vboxnet",   "vmnet",  "waydroid", "incusbr", "lxdbr",
   };
   for (auto prefix : kVirtualPrefixes) {
     if (name.starts_with(prefix)) return true;

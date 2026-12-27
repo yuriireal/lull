@@ -118,6 +118,16 @@ void test_proc_net_dev_parsing() {
         "docker0 is virtual");
   check(lull::NetworkMonitor::is_virtual_interface("br-abc1"),
         "br-abc1 is virtual");
+  check(lull::NetworkMonitor::is_virtual_interface("tailscale0"),
+        "tailscale0 is virtual");
+  check(lull::NetworkMonitor::is_virtual_interface("zt123456"),
+        "zt123456 is virtual");
+  check(lull::NetworkMonitor::is_virtual_interface("waydroid0"),
+        "waydroid0 is virtual");
+  check(lull::NetworkMonitor::is_virtual_interface("incusbr0"),
+        "incusbr0 is virtual");
+  check(lull::NetworkMonitor::is_virtual_interface("lxdbr0"),
+        "lxdbr0 is virtual");
   check(!lull::NetworkMonitor::is_virtual_interface("enp9s0"),
         "enp9s0 is physical");
   check(!lull::NetworkMonitor::is_virtual_interface("wlan0"),
