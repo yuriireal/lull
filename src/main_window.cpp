@@ -200,7 +200,7 @@ GtkWidget* MainWindow::build_telemetry_card() {
   gtk_widget_set_halign(GTK_WIDGET(net_metric_box_), GTK_ALIGN_CENTER);
   gtk_widget_set_margin_top(GTK_WIDGET(net_metric_box_), 4);
   gtk_widget_set_tooltip_text(GTK_WIDGET(net_metric_box_),
-                              _("Network activity (outer ring)"));
+                              _("Network activity"));
 
   GtkImage* net_icon = GTK_IMAGE(
       gtk_image_new_from_icon_name("network-transmit-receive-symbolic"));
@@ -383,6 +383,10 @@ void MainWindow::release_sleep_inhibit() {
 }
 
 void MainWindow::refresh_settings_display() {
+  gtk_widget_set_tooltip_text(
+      GTK_WIDGET(net_metric_box_),
+      cached_.watch_disk ? _("Network activity (outer ring)")
+                         : _("Network activity"));
   gtk_widget_set_visible(GTK_WIDGET(disk_metric_box_),
                          cached_.watch_disk ? TRUE : FALSE);
   if (ring_) {
