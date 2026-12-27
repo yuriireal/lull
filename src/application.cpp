@@ -23,6 +23,9 @@ LullApplication::LullApplication() {
       {nullptr, 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE, nullptr, nullptr,
        nullptr},
   };
+  g_application_set_option_context_summary(
+      G_APPLICATION(app_),
+      _("Sleep, shut down, or restart when activity drops"));
   g_application_add_main_option_entries(G_APPLICATION(app_), cli_options);
 
   g_signal_connect(app_, "startup", G_CALLBACK(on_startup), this);
