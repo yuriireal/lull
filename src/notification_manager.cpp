@@ -26,6 +26,18 @@ const char* icon_for_action(PowerAction action) {
   }
   return "weather-clear-night-symbolic";
 }
+
+const char* notification_title_for_action(PowerAction action) {
+  switch (action) {
+    case PowerAction::Sleep:
+      return _("Sleeping Soon");
+    case PowerAction::ShutDown:
+      return _("Shutting Down Soon");
+    case PowerAction::Restart:
+      return _("Restarting Soon");
+  }
+  return _("Sleeping Soon");
+}
 }  // namespace
 
 NotificationManager::NotificationManager(AdwApplication* app,
@@ -104,14 +116,12 @@ void NotificationManager::send_warning(PowerAction action,
                                        bool watch_disk,
                                        int threshold_value,
                                        ThresholdUnit threshold_unit) {
-  g_autofree gchar* title = g_strdup_printf(
-      _("Lull — %s in %d seconds"), _(action_gerund(action).data()),
-      remaining_sec);
+  const char* title = notification_title_for_action(action);
   g_autofree gchar* body =
       watch_disk
-          ? g_strdup(_("Network and disk activity dropped below your "
-                       "thresholds."))
-          : g_strdup_printf(_("Network activity dropped below %d %s."),
+          ? g_strdup(
+                _("Network and disk activity dropped below your thresholds"))
+          : g_strdup_printf(_("Network activity dropped below %d %s"),
                             threshold_value,
                             _(unit_label(threshold_unit).data()));
 

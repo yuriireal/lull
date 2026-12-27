@@ -653,10 +653,10 @@ void MainWindow::open_warning_popup(int remaining_sec) {
   g_autofree gchar* body =
       cached_.watch_disk
           ? g_strdup(_("Network and disk activity stayed below your "
-                       "thresholds. Click Cancel to keep the computer running."))
+                       "thresholds. Cancel to keep your computer running."))
           : g_strdup_printf(
-                _("Network activity stayed below %d %s. Click Cancel to keep "
-                  "the computer running."),
+                _("Network activity stayed below %d %s. Cancel to keep your "
+                  "computer running."),
                 cached_.threshold_value,
                 _(unit_label(cached_.threshold_unit).data()));
 
