@@ -39,6 +39,7 @@ MainWindow::MainWindow(AdwApplication* app, Settings& settings)
     reload_cached_settings();
     if (key == "traffic-direction" || key == "network-interface") {
       monitor_.reset();
+      last_speed_bps_ = 0.0;
     }
     if (key == "watch-disk" || key == "disk-direction" ||
         key == "disk-device") {
